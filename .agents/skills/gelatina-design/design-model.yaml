@@ -1,0 +1,390 @@
+name: "Gelatina"
+skill_name: "gelatina-design"
+product: "AMBIENT"
+direction: "Muestrario de Gelatinas"
+philosophy: "A theatre lighting gel swatchbook laid over a dark kitchen. Every visual is a numbered translucent gel; the interface is the warm, unlit booth around it. Color is never decoration: a gel only appears when it is doing a job (playing, projecting, live, mapping) or when it is the visual itself. Warm theatrical darkness against saturated light that works."
+primary_mode: "dark"
+secondary_mode_scope: "light mode exists for previews, screenshots and documentation only; the product ships dark"
+brand_source: "INVENTED. Description brief for AMBIENT, confirmed by the product owner (direction + core tokens)."
+brand_domain: "mobile PWA (Spanish UI) that projection-maps live generative Three.js visuals onto kitchen cabinets through a small HY320 projector; used one-handed at night in a dim kitchen"
+brand_type: "ui-rich"
+language: "es"
+mono_for_code: true      # mono is ONLY for mapping coordinates and technical identifiers
+mono_for_metrics: false  # times, percentages, counts and catalog numbers stay in Archivo
+
+lineage:
+  - "Rosco and Lee Filters swatchbooks: numbered gel strips, punched hole, condensed catalog numbers"
+  - "Theatre lighting desks: dark booth, one lit cue at a time"
+  - "Stage gaffer practice: a color is a tool with a job, not a mood"
+
+# ── PRIMITIVES ─────────────────────────────────────────────
+primitives:
+  colors:
+    neutral:            # warm brown darkness, never cool gray
+      0:   "#fbf7f1"    # light surface1 (paper page)
+      50:  "#f4ede4"    # dark text1 / light background
+      100: "#ebe2d6"    # light surface2
+      150: "#e1d6c7"    # light surface3
+      200: "#d6c8b6"    # light border
+      300: "#c2b19d"    # light border_visible
+      400: "#b9ab9b"    # dark text2
+      450: "#a89a8a"    # light text4
+      500: "#8a7d70"    # dark text3
+      550: "#76685a"    # light text3
+      600: "#5e544b"    # dark text4
+      650: "#574a3e"    # light text2
+      700: "#463a31"    # dark border_visible
+      750: "#2e251f"    # dark border
+      800: "#2b221c"    # dark surface3
+      850: "#231b16"    # dark surface2
+      900: "#1b1511"    # dark surface1 / light text1
+      950: "#120d0a"    # dark background
+    brand:              # amber gel, the accent (playback, primary action, selection)
+      50:  "#fff6e0"
+      100: "#fff0cc"
+      200: "#ffdf8a"
+      300: "#ffcb47"
+      400: "#ffbd1f"
+      500: "#ffb000"
+      600: "#d99400"
+      700: "#9a6500"
+      800: "#5e3e04"
+      900: "#3a2805"
+      950: "#2a1d06"
+    cyan:    { 50: "#dcf7f3", 500: "#2bd4c4", 700: "#0f8f84", 900: "#0b2a27" }   # projector, connection, success
+    magenta: { 50: "#ffe3ea", 500: "#ff3b6b", 700: "#c8103d", 900: "#360d18" }   # live state
+    steel:   { 50: "#e3eaff", 500: "#4a7dff", 700: "#2a55c9", 900: "#0f1a38" }   # mapping, editing
+    orange:  { 50: "#ffeedd", 500: "#ff8a1f", 700: "#b35300", 900: "#33190a" }   # warning
+    red:     { 50: "#ffe7e3", 500: "#ff5a4a", 700: "#c4281a", 900: "#36120e" }   # error
+    green:   { 50: "#dcf7f3", 500: "#2bd4c4", 900: "#0b2a27" }                    # alias of cyan: success is the projector gel
+    amber:   { 50: "#ffeedd", 500: "#ff8a1f", 900: "#33190a" }                    # alias of orange: warning
+  spacing: [0, 4, 8, 12, 16, 20, 24, 32, 40, 64, 96]
+  radii: [0, 6, 10, 14, 22, 999]
+
+# ── SEMANTIC TOKENS ────────────────────────────────────────
+tokens:
+  colors:
+    dark:
+      background: "{neutral.950}"
+      surface1: "{neutral.900}"
+      surface2: "{neutral.850}"
+      surface3: "{neutral.800}"
+      border: "{neutral.750}"
+      border_visible: "{neutral.700}"
+      text1: "{neutral.50}"
+      text2: "{neutral.400}"
+      text3: "{neutral.500}"
+      text4: "{neutral.600}"
+      accent: "{brand.500}"
+      accent_press: "{brand.600}"
+      accent_subtle: "{brand.950}"
+      on_accent: "{neutral.950}"
+      success: "{cyan.500}"
+      success_bg: "{cyan.900}"
+      warning: "{orange.500}"
+      warning_bg: "{orange.900}"
+      error: "{red.500}"
+      error_bg: "{red.900}"
+      projector: "{cyan.500}"
+      projector_bg: "{cyan.900}"
+      live: "{magenta.500}"
+      live_bg: "{magenta.900}"
+      mapping: "{steel.500}"
+      mapping_bg: "{steel.900}"
+    light:
+      background: "{neutral.50}"
+      surface1: "{neutral.0}"
+      surface2: "{neutral.100}"
+      surface3: "{neutral.150}"
+      border: "{neutral.200}"
+      border_visible: "{neutral.300}"
+      text1: "{neutral.900}"
+      text2: "{neutral.650}"
+      text3: "{neutral.550}"
+      text4: "{neutral.450}"
+      accent: "{brand.700}"
+      accent_press: "{brand.800}"
+      accent_subtle: "{brand.100}"
+      on_accent: "{neutral.950}"
+      success: "{cyan.700}"
+      success_bg: "{cyan.50}"
+      warning: "{orange.700}"
+      warning_bg: "{orange.50}"
+      error: "{red.700}"
+      error_bg: "{red.50}"
+      projector: "{cyan.700}"
+      projector_bg: "{cyan.50}"
+      live: "{magenta.700}"
+      live_bg: "{magenta.50}"
+      mapping: "{steel.700}"
+      mapping_bg: "{steel.50}"
+    # Status tints: dark mode = 900 step, light mode = 50 step.
+    # Deviation from the default rule: light-mode foregrounds use the 700 step because
+    # saturated gels wash out on paper. Dark mode (the product) keeps the 500 gel.
+    accent_fill: "{brand.500}"     # primary button fill in BOTH modes, text on_accent
+    success_bg: { light: "{cyan.50}", dark: "{cyan.900}" }
+    warning_bg: { light: "{orange.50}", dark: "{orange.900}" }
+    error_bg: { light: "{red.50}", dark: "{red.900}" }
+
+  # Each visual owns a gel tint and a catalog number. The tint is used ONLY on its
+  # own gel strip, its detail header and the live preview frame. Never as UI chrome.
+  visual_library:
+    - { id: "G-01", name: "Sueños Líquidos",    tint: "#b48cff" }
+    - { id: "G-02", name: "Magma Viva",         tint: "#ff4a1c" }
+    - { id: "G-03", name: "Mar de Luz",         tint: "#1fb6ff" }
+    - { id: "G-04", name: "Cortinas del Norte", tint: "#3dffa8" }
+    - { id: "G-05", name: "Autopista Neón",     tint: "#ff2fd1" }
+    - { id: "G-06", name: "Caleidoscopio",      tint: "#ffd21f" }
+    - { id: "G-07", name: "Espiral Hipnótica",  tint: "#c23bff" }
+    - { id: "G-08", name: "Túnel Infinito",     tint: "#5b78ff" }
+    - { id: "G-09", name: "Nube Estelar",       tint: "#9fb8ff" }
+    - { id: "G-10", name: "Hora Dorada",        tint: "#ff9d2e" }
+    - { id: "G-11", name: "Jardín de Arena",    tint: "#e8c48a" }
+    - { id: "G-12", name: "Mar Luminoso",       tint: "#14e0d0" }
+    - { id: "G-13", name: "Ramo de Lirios",     tint: "#8f7bff" }
+    - { id: "G-14", name: "Noche Buena",        tint: "#e0263a" }
+    - { id: "G-15", name: "Dumbo",              tint: "#ff9ec4" }
+    - { id: "G-16", name: "Lámpara de Lava",    tint: "#ff5f3a" }
+    - { id: "G-17", name: "Danzantes Rojos",    tint: "#ff2a2a" }
+
+  gel_jobs:
+    amber:   { hex: "#ffb000", job: "accent: playback, primary action, selection" }
+    cyan:    { hex: "#2bd4c4", job: "projector, connection, success" }
+    magenta: { hex: "#ff3b6b", job: "live state (something is on the cabinets right now)" }
+    steel:   { hex: "#4a7dff", job: "mapping and editing corners" }
+    orange:  { hex: "#ff8a1f", job: "warning" }
+    red:     { hex: "#ff5a4a", job: "error" }
+
+  spacing:
+    2xs: 4
+    xs: 8
+    sm: 12
+    md: 16
+    gutter: 20     # phone screen side margin
+    lg: 24
+    xl: 32
+    2xl: 40
+    3xl: 64        # marketing layouts only
+    4xl: 96        # marketing layouts only
+
+  radii:
+    element: 6       # checkbox, tooltip, small badge corner (derived)
+    component: 10    # gel strip, cards, list groups
+    control: 14      # buttons, inputs, segmented controls
+    container: 22    # bottom sheets, modals
+    pill: 999        # status pills, projector chip, switches
+
+  typography:
+    display: { family: "Archivo", width: 62, size: "56px", weight: 800, line_height: 0.92, letter_spacing: "-0.01em", google_fonts: "Archivo:wdth,wght@62..125,400..800" }
+    heading: { family: "Archivo", width: 68, size: "32px", weight: 800, line_height: 1.0, letter_spacing: "0em" }
+    subheading: { family: "Archivo", width: 75, size: "20px", weight: 700, line_height: 1.15, letter_spacing: "0em" }
+    body: { family: "Archivo", width: 100, size: "16px", weight: 400, line_height: 1.45, letter_spacing: "0em" }
+    body_sm: { family: "Archivo", width: 100, size: "14px", weight: 400, line_height: 1.4, letter_spacing: "0em" }
+    caption: { family: "Archivo", width: 100, size: "13px", weight: 500, line_height: 1.35, letter_spacing: "0em" }
+    label: { family: "Archivo", width: 100, size: "12px", weight: 600, line_height: 1.2, letter_spacing: "0em", transform: "none" }
+    mono: { family: "JetBrains Mono", size: "12px", weight: 500, google_fonts: "JetBrains+Mono:wght@400;500" }
+    fallback_display: "'Archivo Narrow', 'Arial Narrow', sans-serif-condensed, sans-serif"
+    fallback_body: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fallback_mono: "ui-monospace, 'SF Mono', Menlo, monospace"
+
+  elevation:
+    strategy: "flat"
+    notes: "Depth is surface step + 1px border. Shadows exist only for things that physically float over the booth: popovers and bottom sheets. Gel strips never cast shadows; they transmit light."
+    shadow_1: { light: "none", dark: "none" }
+    shadow_2: { light: "0 8px 24px rgba(58, 40, 20, 0.14)", dark: "0 8px 24px rgba(6, 4, 3, 0.6)" }
+    shadow_3: { light: "0 -12px 40px rgba(58, 40, 20, 0.18)", dark: "0 -16px 48px rgba(6, 4, 3, 0.75)" }
+
+  motion:
+    personality: "stepped"
+    easing_state: "steps(3, end)"
+    duration_fast: "90ms"
+    duration_medium: "180ms"     # sheet present, two stepped frames of the fast unit
+    easing_medium: "steps(4, end)"
+    continuous: "only the gel fan sways: 14s ease-in-out infinite alternate, rotation within 3deg"
+    reduced_motion: "everything still: no fan sway, no stepped transitions"
+    live_indicator: "solid magenta dot, never pulses or blinks"
+
+  touch:
+    min_target: 44
+    primary_height: 52
+    control_height: 44
+
+# ── COMPONENTS ─────────────────────────────────────────────
+components:
+  gel_strip:
+    source: "derived (signature)"
+    justified_by: "Direction 'Muestrario de Gelatinas': every visual is a numbered translucent gel"
+    sizes:
+      sm: { width: 80, height: 156, number_size: "28px", padding: "12px 10px" }
+      lg: { width: 132, height: 260, number_size: "56px" }
+    background: "vertical falloff of its own tint: 30% at top to 12% at 70%, over surface1"
+    border: "1px solid tint at 60%"
+    radius: "{radii.component}"
+    punch_hole: "10px circle, 12px from top, centered, filled with background, 1px tint ring"
+    number: "Archivo wdth 62, 800, tint color (dark) / tint mixed 55% with text1 (light)"
+    name: "Archivo 600 13px at wdth 85, text1, max 2 lines, bottom-left; soft hyphen for long single words, never an ellipsis"
+    states:
+      pressed: "tint fill rises to 45%, stepped 90ms"
+      selected: "2px amber edge (accent) outside the tint edge; fill unchanged"
+      live: "magenta 8px dot beside the punch hole + magenta pill 'En vivo' on detail"
+      disabled: "opacity 0.4"
+  button_primary:
+    source: "derived"
+    background: "{brand.500}"
+    color: "{on_accent}"
+    border: "none"
+    radius: "{radii.control}"
+    height: 52
+    height_small: 44
+    padding: "0 24px"
+    font: "Archivo 600 16px"
+    states: { hover: "{brand.400}", active: "{accent_press}", focus: "0 0 0 2px background, 0 0 0 4px accent", disabled: "opacity 0.4" }
+  button_secondary:
+    source: "derived"
+    background: "{surface2}"
+    color: "{text1}"
+    border: "1px solid {border_visible}"
+    radius: "{radii.control}"
+  button_ghost:
+    source: "derived"
+    background: "transparent"
+    color: "{text2}"
+    radius: "{radii.control}"
+    height: 44
+  button_destructive:
+    source: "derived"
+    background: "{error_bg}"
+    color: "{error}"
+    border: "1px solid error at 40%"
+    radius: "{radii.control}"
+  button_mapping:
+    source: "derived"
+    background: "{mapping_bg}"
+    color: "{mapping}"
+    border: "1px solid mapping at 45%"
+    radius: "{radii.control}"
+  selection:
+    rule: "Selected = 1px (rows, chips) or 2px (gel strips) amber edge + accent_subtle fill. Never a white or text1 pill."
+  card:
+    background: "{surface1}"
+    border: "1px solid {border}"
+    radius: "{radii.component}"
+    padding: 16
+  input:
+    height: 48
+    background: "{surface3}"
+    border: "1px solid {border_visible}"
+    border_focus: "1px solid {accent} + 0 0 0 3px accent_subtle"
+    radius: "{radii.control}"
+    padding: "0 16px"
+  list_row:
+    min_height: 56
+    padding: "8px 16px"
+    divider: "1px solid {border}"
+    selected: "accent_subtle fill + 1px amber inset edge"
+  tab_bar:
+    height: 64
+    background: "{surface1}"
+    border_top: "1px solid {border}"
+    active: "icon + label in accent, 3px amber bar on top edge of the tab"
+    inactive: "icon + label in text3"
+  status_pill:
+    height: 28
+    padding: "0 12px"
+    radius: "{radii.pill}"
+    font: "Archivo 600 12px, sentence case"
+    variants: { projector: "projector_bg + projector", live: "live_bg + live", mapping: "mapping_bg + mapping", warning: "warning_bg + warning", error: "error_bg + error", neutral: "surface2 + text2" }
+  bottom_sheet:
+    background: "{surface1}"
+    radius_top: "{radii.container}"
+    handle: "36x4 pill, border_visible"
+    shadow: "{shadow_3}"
+  switch:
+    track: "52x32, pill"
+    off: "surface3 track, text3 thumb"
+    on: "accent_subtle track + 1px accent edge, accent thumb"
+  slider:
+    track: "6px, pill, surface3"
+    fill: "accent"
+    thumb: "24px circle, text1 fill, 2px background ring"
+
+# ── HERO STAGE ─────────────────────────────────────────────
+hero_stage:
+  preset: null
+  observed_style:
+    description: "INVENTED for AMBIENT: a swatchbook of gel strips fanned open on a near-black warm stage under a tight top spotlight. Light passing through the fanned gels throws faint colored spill onto the counter below. The fan is the only thing on the page that moves."
+    where_used: ["landing hero", "final cta (background only)", "preview gel fan widget"]
+  background:
+    medium: "gradient"
+    color_mode: "brand-tinted-neutral"
+    saturation: "muted"
+    light_source: "top"
+    falloff: "radial"
+    vignette: "subtle"
+    texture: "grain"
+    motion: "static"
+    intensity: "subtle"
+    safe_zone: "masked-for-text"
+    color_palette: ["#120d0a", "#231b16", "#463a31", "#ffb000", "#f4ede4"]
+  hero:
+    subject: "composition"
+    form: "gel-fan"
+    placement: "bottom"
+    scale: "balanced"
+    tint: "gradient-from-palette"
+    motion: "fan sways 3deg, 14s alternate; still under reduced motion"
+  relation:
+    type: "glow"
+    bleed: 25
+  disclaimer: "Fictional composition rendered in CSS. The gel fan uses AMBIENT's own visual tints; no third-party swatchbook artwork is reproduced."
+
+# ── ICONOGRAPHY ────────────────────────────────────────────
+iconography:
+  observed_style:
+    description: "No existing icon set (description brief). Required character: chunky, legible at arm's length in a dark kitchen, rounded terminals like gaffer tape corners, outline-first."
+    stroke_weight: "medium (2px)"
+    corner_treatment: "soft"
+    fill_style: "outline"
+    form_language: "humanist"
+    visual_density: "minimal"
+  fallback_kit:
+    name: "Phosphor"
+    weight: "bold"
+    match_score: "high"
+    match_reasoning: "Phosphor bold gives a 2px humanist stroke with rounded terminals that stays readable on a phone held at arm's length in near darkness, and matches the heavy condensed Archivo numbers. Tabler outline was second choice but its 1.5px stroke disappears at night and its technical feel fights the theatrical warmth."
+    cdn: "https://unpkg.com/@phosphor-icons/web@2/src/bold/style.css"
+    icon_class_prefix: "ph-bold ph-"
+  sizes: { inline: 16, button: 20, nav: 24 }
+  disclaimer: "Icons are a best-match fallback from Phosphor (bold). AMBIENT has no proprietary icon set."
+
+# ── VOICE ──────────────────────────────────────────────────
+voice:
+  language: "Spanish (neutral Latin American, tú)"
+  tone: "a stagehand whispering cues: short, warm, concrete, never cute"
+  rules:
+    - "Verbs first on actions: Proyectar, Pausar, Mapear, Conectar."
+    - "Visual names are proper nouns and never translated or abbreviated."
+    - "Catalog numbers are always G-NN with a hyphen."
+    - "Sentence case everywhere. No tracked uppercase labels."
+    - "No middle-dot meta strings. Separate facts into their own elements."
+  samples:
+    - "Apaga la luz. Elige una gelatina."
+    - "HY320 conectado"
+    - "Espiral Hipnótica está en los gabinetes."
+    - "Toca una esquina y arrástrala hasta el borde del mueble."
+
+# ── APP SCREEN ─────────────────────────────────────────────
+app_screen:
+  archetype: "list-detail"
+  frame: "phone"
+  frame_params:
+    device: "generic phone, 390x844 viewport, two screens side by side"
+    time: "23:47"
+  content_seed: "Left phone: the Muestrario list showing all 17 gels as strips, G-07 Espiral Hipnótica selected and live, a thumb pressing G-12. Right phone: the detail of G-07 with playback, intensity and speed sliders, projector status and the four mapping corners in mono."
+  required_tokens_checklist:
+    - "background, surface1, surface2, surface3, border, border_visible"
+    - "text1, text2, text3, text4"
+    - "accent, accent_subtle, success, warning, error, live, mapping, projector"
+    - "display, heading, subheading, body, body-sm, caption, label"
+    - "mono for mapping coordinates only"
+    - "radii.component, radii.control, radii.container, radii.pill"

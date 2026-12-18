@@ -1,12 +1,13 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
-type Variant = 'primary' | 'ghost' | 'danger' | 'quiet'
+type Variant = 'primary' | 'ghost' | 'danger' | 'quiet' | 'connect'
 
 const STYLES: Record<Variant, string> = {
-  primary: 'bg-ember-500 text-ink-950 font-semibold hover:bg-ember-300',
-  ghost: 'bg-ink-800 text-ink-100 border border-ink-700 hover:bg-ink-700',
-  quiet: 'bg-transparent text-ink-300 hover:text-ink-100 hover:bg-ink-800',
-  danger: 'bg-danger text-ink-950 font-semibold hover:opacity-90',
+  primary: 'bg-amber text-amber-ink font-bold hover:bg-amber-soft',
+  ghost: 'bg-surface-2 text-text-1 border border-line hover:border-line-strong',
+  quiet: 'bg-transparent text-text-2 hover:text-text-1 hover:bg-surface-2',
+  danger: 'bg-danger text-amber-ink font-bold hover:opacity-90',
+  connect: 'bg-cyan-tint text-cyan border border-cyan/45 font-semibold hover:border-cyan',
 }
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -42,7 +43,7 @@ export function IconButton({ label, active, className = '', children, ...rest }:
       title={label}
       aria-pressed={active}
       {...rest}
-      className={`press inline-flex size-11 items-center justify-center rounded-control disabled:opacity-35 disabled:pointer-events-none ${active ? 'bg-ember-500 text-ink-950' : 'bg-ink-800 text-ink-100 hover:bg-ink-700'} ${className}`}
+      className={`press inline-flex size-11 items-center justify-center rounded-control border disabled:opacity-40 disabled:pointer-events-none ${active ? 'border-amber bg-amber-tint text-amber-soft' : 'border-line bg-surface-2 text-text-1 hover:border-line-strong'} ${className}`}
     >
       {children}
     </button>

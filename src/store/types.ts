@@ -19,6 +19,7 @@ export interface Settings {
   onboardingDone: boolean
   audioReactive: boolean
   lastProfileId: string | null
+  homeView: 'room' | 'flat'
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -34,6 +35,7 @@ export const DEFAULT_SETTINGS: Settings = {
   onboardingDone: false,
   audioReactive: false,
   lastProfileId: null,
+  homeView: 'room',
 }
 
 export interface Calibration {

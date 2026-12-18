@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, Copy, Hexagon, Layers, Plus, Redo2, RectangleHorizontal, SlidersHorizontal, Trash2, Undo2, Square } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, Copy, Crosshair, Hexagon, Layers, Plus, Presentation, Redo2, RectangleHorizontal, SlidersHorizontal, Trash2, Undo2, Square } from 'lucide-react'
 import { useState } from 'react'
 import type { SurfaceKind } from '@/engine/mapping/types'
 import { useStore } from '@/store'
@@ -53,17 +53,17 @@ export function StudioScreen() {
       <header className="flex items-center gap-2 px-3 pt-2 pb-2">
         <IconButton label="Volver al inicio" onClick={() => st().go('home')}><ChevronLeft size={22} /></IconButton>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-xl leading-tight">Mapping Studio</h1>
-          <p className="truncate text-xs text-ink-300">{name} · {surfaces.length} superficies</p>
+          <h1 className="font-display truncate text-[22px] leading-tight">Mapping Studio</h1>
+          <p className="truncate text-xs text-text-2">{name}, {surfaces.length} superficies</p>
         </div>
         <IconButton label="Deshacer" disabled={!canUndo} onClick={() => st().undo()}><Undo2 size={20} /></IconButton>
         <IconButton label="Rehacer" disabled={!canRedo} onClick={() => st().redo()}><Redo2 size={20} /></IconButton>
       </header>
 
       <div className="px-3">
-        <EngineView className="rounded-card border border-ink-700">
+        <EngineView className="rounded-card border border-line">
           <StageOverlay selectedVertex={vertex} onSelectVertex={setVertex} />
-          {showFps && <div className="absolute top-2 left-2 z-20 rounded bg-black/60 px-2 py-0.5 font-mono text-xs">{fps} FPS</div>}
+          {showFps && <div className="absolute top-2 left-2 z-20 rounded bg-black/60 px-2 py-0.5 text-xs tabular">{fps} FPS</div>}
         </EngineView>
       </div>
 
@@ -77,36 +77,54 @@ export function StudioScreen() {
 
         {edit && (
           <>
+            {!selected && (
+              <p className="rounded-control border border-steel/40 bg-steel-tint px-3 py-2.5 text-sm text-steel-soft">
+                Toca una superficie en la vista para ajustarla, o agrega una nueva.
+              </p>
+            )}
             <div className="grid grid-cols-3 gap-2">
               {ADD.map(({ kind, label, icon: Icon }) => (
-                <Button key={kind} className="min-h-14 flex-col gap-0.5 px-1 text-xs" onClick={() => { st().addSurface(kind); setVertex(null) }} aria-label={`Agregar ${label}`}>
-                  <span className="flex items-center gap-1"><Plus size={14} /><Icon size={18} /></span>
+                <Button key={kind} className="min-h-14 flex-col gap-0.5 px-1 text-[13px]" onClick={() => { st().addSurface(kind); setVertex(null) }} aria-label={`Agregar ${label}`}>
+                  <span className="flex items-center gap-1 text-steel-soft"><Plus size={14} /><Icon size={18} /></span>
                   {label}
                 </Button>
               ))}
             </div>
 
-            <div className="flex items-start gap-3">
-              <div className="grid grid-cols-3 gap-1" role="group" aria-label="Ajuste fino">
-                <span />
-                <IconButton label="Arriba" disabled={!selected} onClick={() => nudge(0, -1)}><ArrowUp size={20} /></IconButton>
-                <span />
-                <IconButton label="Izquierda" disabled={!selected} onClick={() => nudge(-1, 0)}><ArrowLeft size={20} /></IconButton>
-                <span className="grid place-items-center font-mono text-[10px] text-ink-300">{vertex === null ? 'forma' : `V${vertex + 1}`}</span>
-                <IconButton label="Derecha" disabled={!selected} onClick={() => nudge(1, 0)}><ArrowRight size={20} /></IconButton>
-                <span />
-                <IconButton label="Abajo" disabled={!selected} onClick={() => nudge(0, 1)}><ArrowDown size={20} /></IconButton>
-                <span />
-              </div>
-              <div className="min-w-0 flex-1 space-y-2">
-                <p className="truncate text-sm text-ink-300">{selected ? `Seleccionada: ${selected.name}` : 'Toca una superficie para editarla'}</p>
-                <Segmented label="Paso de ajuste fino" value={step} options={STEPS} onChange={setStep} />
-                <div className="flex gap-2">
-                  <IconButton label="Duplicar superficie" disabled={!selected} onClick={() => selected && st().duplicateSurfaceById(selected.id)}><Copy size={18} /></IconButton>
-                  <IconButton label="Eliminar superficie" disabled={!selected} onClick={() => { if (selected) { st().removeSurface(selected.id); setVertex(null) } }}><Trash2 size={18} /></IconButton>
+            {selected && (
+              <section aria-label="Ajuste de la superficie seleccionada" className="space-y-3 rounded-card border border-steel/50 bg-steel-tint p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-[15px] font-semibold text-text-1">{selected.name}</div>
+                    <div className="text-sm text-steel-soft">{vertex === null ? 'Moviendo toda la superficie' : `Moviendo la esquina ${vertex + 1}`}</div>
+                  </div>
+                  <div className="flex gap-2">
+                    <IconButton label="Duplicar superficie" onClick={() => st().duplicateSurfaceById(selected.id)}><Copy size={18} /></IconButton>
+                    <IconButton label="Eliminar superficie" className="hover:text-danger" onClick={() => { st().removeSurface(selected.id); setVertex(null) }}><Trash2 size={18} /></IconButton>
+                  </div>
                 </div>
-              </div>
-            </div>
+                <div className="flex items-center gap-4">
+                  <div className="grid shrink-0 grid-cols-3 gap-1.5" role="group" aria-label="Ajuste fino">
+                    <span />
+                    <IconButton label="Arriba" onClick={() => nudge(0, -1)}><ArrowUp size={20} /></IconButton>
+                    <span />
+                    <IconButton label="Izquierda" onClick={() => nudge(-1, 0)}><ArrowLeft size={20} /></IconButton>
+                    <button type="button" aria-label="Mover toda la superficie" aria-pressed={vertex === null} onClick={() => setVertex(null)} className={`press grid size-11 place-items-center rounded-control border ${vertex === null ? 'border-steel bg-steel/25 text-steel-soft' : 'border-line text-text-3'}`}>
+                      <Crosshair size={18} />
+                    </button>
+                    <IconButton label="Derecha" onClick={() => nudge(1, 0)}><ArrowRight size={20} /></IconButton>
+                    <span />
+                    <IconButton label="Abajo" onClick={() => nudge(0, 1)}><ArrowDown size={20} /></IconButton>
+                    <span />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="text-sm text-text-2">Paso de cada toque</div>
+                    <Segmented label="Paso de ajuste fino" value={step} options={STEPS} onChange={setStep} />
+                    <p className="text-xs text-text-3">Toca una esquina en la vista para moverla sola.</p>
+                  </div>
+                </div>
+              </section>
+            )}
           </>
         )}
 
@@ -114,7 +132,7 @@ export function StudioScreen() {
           <Button icon={<Layers size={18} />} onClick={() => setSurfacesOpen(true)}>Superficies</Button>
           <Button icon={<SlidersHorizontal size={18} />} onClick={() => setCalOpen(true)}>Calibración</Button>
         </div>
-        <Button variant="primary" block onClick={() => { st().setStudioMode('preview'); st().go('projection') }}>Proyectar en pared</Button>
+        <Button variant="primary" block className="min-h-14 text-base" icon={<Presentation size={20} />} onClick={() => { st().setStudioMode('preview'); st().go('projection') }}>Proyectar en la pared</Button>
       </div>
 
       <SurfacesSheet open={surfacesOpen} onClose={() => setSurfacesOpen(false)} />

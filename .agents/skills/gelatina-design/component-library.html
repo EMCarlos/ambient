@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gelatina: biblioteca de componentes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2/src/bold/style.css">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  /* Primitives */
+  :root {
+    --neutral-0: #fbf7f1; --neutral-50: #f4ede4; --neutral-100: #ebe2d6; --neutral-150: #e1d6c7;
+    --neutral-200: #d6c8b6; --neutral-300: #c2b19d; --neutral-400: #b9ab9b; --neutral-450: #a89a8a;
+    --neutral-500: #8a7d70; --neutral-550: #76685a; --neutral-600: #5e544b; --neutral-650: #574a3e;
+    --neutral-700: #463a31; --neutral-750: #2e251f; --neutral-800: #2b221c; --neutral-850: #231b16;
+    --neutral-900: #1b1511; --neutral-950: #120d0a;
+    --brand-50: #fff6e0; --brand-100: #fff0cc; --brand-200: #ffdf8a; --brand-300: #ffcb47; --brand-400: #ffbd1f;
+    --brand-500: #ffb000; --brand-600: #d99400; --brand-700: #9a6500; --brand-800: #5e3e04; --brand-900: #3a2805; --brand-950: #2a1d06;
+
+    --g01: #b48cff; --g02: #ff4a1c; --g03: #1fb6ff; --g04: #3dffa8; --g05: #ff2fd1; --g06: #ffd21f;
+    --g07: #c23bff; --g08: #5b78ff; --g09: #9fb8ff; --g10: #ff9d2e; --g11: #e8c48a; --g12: #14e0d0;
+    --g13: #8f7bff; --g14: #e0263a; --g15: #ff9ec4; --g16: #ff5f3a; --g17: #ff2a2a;
+
+    --font-display: "Archivo", "Archivo Narrow", "Arial Narrow", sans-serif;
+    --font-body: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+    --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-gutter: 20px;
+    --space-lg: 24px; --space-xl: 32px; --space-2xl: 40px; --space-3xl: 64px; --space-4xl: 96px;
+
+    --radius-element: 6px; --radius-component: 10px; --radius-control: 14px; --radius-container: 22px; --radius-pill: 999px;
+    --step: steps(3, end); --dur-fast: 90ms;
+  }
+
+  [data-theme="dark"] {
+    --background: var(--neutral-950); --bg: var(--background);
+    --surface1: var(--neutral-900); --surface2: var(--neutral-850); --surface3: var(--neutral-800);
+    --border: var(--neutral-750); --border-visible: var(--neutral-700);
+    --text1: var(--neutral-50); --text2: var(--neutral-400); --text3: var(--neutral-500); --text4: var(--neutral-600);
+    --accent: var(--brand-500); --accent-press: var(--brand-600); --accent-subtle: var(--brand-950);
+    --accent-fill: var(--brand-500); --on-accent: var(--neutral-950);
+    --success: #2bd4c4; --success-bg: #0b2a27; --warning: #ff8a1f; --warning-bg: #33190a;
+    --error: #ff5a4a; --error-bg: #36120e;
+    --projector: #2bd4c4; --projector-bg: #0b2a27; --live: #ff3b6b; --live-bg: #360d18;
+    --mapping: #4a7dff; --mapping-bg: #0f1a38;
+    --gel-ink: 100%;
+    --shadow-2: 0 8px 24px rgba(6, 4, 3, 0.6);
+    --shadow-3: 0 -16px 48px rgba(6, 4, 3, 0.75);
+    --scrim: rgba(18, 13, 10, 0.72);
+  }
+  [data-theme="light"] {
+    --background: var(--neutral-50); --bg: var(--background);
+    --surface1: var(--neutral-0); --surface2: var(--neutral-100); --surface3: var(--neutral-150);
+    --border: var(--neutral-200); --border-visible: var(--neutral-300);
+    --text1: var(--neutral-900); --text2: var(--neutral-650); --text3: var(--neutral-550); --text4: var(--neutral-450);
+    --accent: var(--brand-700); --accent-press: var(--brand-800); --accent-subtle: var(--brand-100);
+    --accent-fill: var(--brand-500); --on-accent: var(--neutral-950);
+    --success: #0f8f84; --success-bg: #dcf7f3; --warning: #b35300; --warning-bg: #ffeedd;
+    --error: #c4281a; --error-bg: #ffe7e3;
+    --projector: #0f8f84; --projector-bg: #dcf7f3; --live: #c8103d; --live-bg: #ffe3ea;
+    --mapping: #2a55c9; --mapping-bg: #e3eaff;
+    --gel-ink: 55%;
+    --shadow-2: 0 8px 24px rgba(58, 40, 20, 0.14);
+    --shadow-3: 0 -12px 40px rgba(58, 40, 20, 0.18);
+    --scrim: rgba(27, 21, 17, 0.4);
+  }
+
+  /* Base */
+  html, body { font-family: var(--font-body); background: var(--background); color: var(--text1); -webkit-font-smoothing: antialiased; font-size: 16px; line-height: 1.45; }
+  button { font: inherit; color: inherit; background: transparent; border: none; cursor: pointer; }
+  a { color: inherit; }
+
+  /* Layout */
+  .cl-shell { display: flex; min-height: 100vh; }
+  .cl-toc { width: 240px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: var(--space-2xl) var(--space-lg); border-right: 1px solid var(--border); }
+  .cl-toc h1 { font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: 32px; line-height: 0.92; }
+  .cl-toc-sub-title { font-size: 13px; color: var(--text3); margin: var(--space-2xs) 0 var(--space-lg); }
+  .cl-toc nav { display: flex; flex-direction: column; gap: 2px; }
+  .cl-toc-category { font-family: var(--font-display); font-stretch: 75%; font-size: 16px; font-weight: 700; color: var(--text3); padding: var(--space-sm) 0 var(--space-2xs); cursor: pointer; user-select: none; }
+  .cl-toc-category.active { color: var(--text1); }
+  .cl-toc-sub { font-size: 13px; color: var(--text2); text-decoration: none; padding: 3px 0 3px var(--space-sm); display: block; border-left: 2px solid transparent; transition: color var(--dur-fast) var(--step); }
+  .cl-toc-sub:hover { color: var(--text1); }
+  .cl-toc-sub.active { color: var(--accent); border-left-color: var(--accent); }
+  .cl-views { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
+  .cl-view-link { font-size: 13px; color: var(--text2); text-decoration: none; padding: 3px 0; display: flex; gap: var(--space-xs); align-items: center; }
+  .cl-view-link:hover { color: var(--accent); }
+  .cl-main { flex: 1; padding: var(--space-2xl) 48px 120px; max-width: 960px; overflow-y: auto; height: 100vh; }
+
+  .cl-category-panel { display: none; }
+  .cl-category-panel.active { display: block; }
+  .cl-cat-title { font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: 56px; line-height: 0.92; margin-bottom: var(--space-2xl); }
+  .cl-component-group { margin-bottom: var(--space-3xl); scroll-margin-top: 48px; }
+  .cl-component-group h3 { font-family: var(--font-display); font-stretch: 68%; font-weight: 800; font-size: 32px; line-height: 1; margin-bottom: 6px; }
+  .cl-component-group > p { font-size: 14px; color: var(--text2); margin-bottom: var(--space-lg); max-width: 620px; }
+  .cl-canvas { background: var(--surface1); border: 1px solid var(--border); border-radius: var(--radius-component); padding: var(--space-2xl); margin-bottom: var(--space-lg); display: flex; flex-wrap: wrap; gap: var(--space-xl); align-items: flex-start; }
+  .cl-canvas--bg { background: var(--background); }
+  .cl-canvas--col { flex-direction: column; gap: var(--space-lg); }
+  .cl-variant { display: flex; flex-direction: column; gap: var(--space-sm); }
+  .cl-variant-label { font-size: 12px; font-weight: 600; line-height: 1.2; color: var(--text3); }
+  .cl-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
+  .cl-spec-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .cl-spec-table th, .cl-spec-table td { text-align: left; padding: 10px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .cl-spec-table th { font-weight: 600; color: var(--text3); font-size: 12px; }
+  .cl-spec-table td { color: var(--text2); padding-right: var(--space-md); }
+  .cl-spec-table .col-value { color: var(--text1); font-size: 12.5px; }
+  code { font-family: var(--font-mono); font-size: 12px; color: var(--text1); }
+
+  /* Signature: gel strip */
+  .gel { position: relative; flex-shrink: 0; width: 80px; height: 156px; padding: var(--space-sm) 10px; display: flex; flex-direction: column; justify-content: space-between; text-align: left;
+    border: 1px solid color-mix(in srgb, var(--gel) 60%, transparent); border-radius: var(--radius-component);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--gel) 30%, transparent), color-mix(in srgb, var(--gel) 12%, transparent) 70%), var(--surface1);
+    transition: box-shadow var(--dur-fast) var(--step), background var(--dur-fast) var(--step); }
+  .gel-hole { position: absolute; top: 12px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--background); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gel) 50%, transparent); }
+  .gel-num { margin-top: 20px; font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: 28px; line-height: 0.92; color: color-mix(in srgb, var(--gel) var(--gel-ink), var(--text1)); }
+  .gel-name { font-size: 13px; font-weight: 600; font-stretch: 85%; line-height: 1.2; color: var(--text1); }
+  .gel-live { position: absolute; top: 13px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: var(--live); }
+  .gel.is-pressed { background: linear-gradient(180deg, color-mix(in srgb, var(--gel) 45%, transparent), color-mix(in srgb, var(--gel) 20%, transparent) 70%), var(--surface1); }
+  .gel.is-selected { box-shadow: 0 0 0 2px var(--surface1), 0 0 0 4px var(--accent); }
+  .gel.is-focused { box-shadow: 0 0 0 2px var(--surface1), 0 0 0 4px var(--text2); }
+  .gel.is-disabled { opacity: 0.4; }
+  .gel--lg { width: 132px; height: 260px; }
+  .gel--lg .gel-num { font-size: 56px; letter-spacing: -0.01em; margin-top: 28px; }
+  .gel--lg .gel-name { font-size: 16px; }
+  .gel--empty { --gel: var(--border-visible); background: transparent; border: 1px dashed var(--border-visible); }
+  .gel-grid { display: grid; grid-template-columns: repeat(6, 80px); gap: var(--space-xs); }
+
+  .fan-stage { position: relative; width: 100%; height: 260px; overflow: hidden; border-radius: var(--radius-component); background: radial-gradient(ellipse 60% 80% at 50% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%), var(--background); }
+  .fan { position: absolute; left: 50%; bottom: -230px; width: 0; height: 0; animation: sway 14s ease-in-out infinite alternate; }
+  .fan .gel { position: absolute; left: -66px; bottom: 150px; transform-origin: 66px 410px; }
+  @keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+
+  /* Pills */
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; line-height: 1; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
+  .pill i { font-size: 14px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+  .pill--projector { background: var(--projector-bg); color: var(--projector); border-color: color-mix(in srgb, var(--projector) 45%, transparent); }
+  .pill--live { background: var(--live-bg); color: var(--live); border-color: color-mix(in srgb, var(--live) 45%, transparent); }
+  .pill--mapping { background: var(--mapping-bg); color: var(--mapping); border-color: color-mix(in srgb, var(--mapping) 45%, transparent); }
+  .pill--warning { background: var(--warning-bg); color: var(--warning); border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
+  .pill--error { background: var(--error-bg); color: var(--error); border-color: color-mix(in srgb, var(--error) 45%, transparent); }
+  .pill--success { background: var(--success-bg); color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+  .pill--neutral { background: var(--surface2); color: var(--text2); border-color: var(--border); }
+  .pill--searching { background: var(--surface2); color: var(--text2); border-color: var(--border-visible); }
+
+  /* Mapping handle */
+  .handle { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; position: relative; }
+  .handle::before { content: ""; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--mapping); background: var(--mapping-bg); }
+  .handle.is-active::before { width: 28px; height: 28px; background: color-mix(in srgb, var(--mapping) 30%, transparent); }
+  .handle-readout { position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-mono); font-size: 12px; color: var(--mapping); background: var(--mapping-bg); border: 1px solid color-mix(in srgb, var(--mapping) 45%, transparent); padding: 4px 8px; border-radius: var(--radius-element); line-height: 1; }
+
+  /* Foundations */
+  .ramp { display: grid; grid-template-columns: repeat(9, 1fr); gap: var(--space-2xs); width: 100%; }
+  .ramp--brand { grid-template-columns: repeat(11, 1fr); }
+  .chip-sw { height: 48px; border-radius: var(--radius-element); border: 1px solid var(--border); }
+  .chip-cap { font-size: 11px; color: var(--text3); margin-top: var(--space-2xs); line-height: 1.2; }
+  .ramp-title { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: var(--space-xs); }
+  .sem-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-sm); width: 100%; }
+  .sem-sw { height: 56px; border-radius: var(--radius-component); border: 1px solid var(--border-visible); }
+  .type-row { display: grid; grid-template-columns: 120px 1fr; align-items: baseline; gap: var(--space-md); width: 100%; padding: var(--space-sm) 0; border-bottom: 1px solid var(--border); }
+  .type-row:last-child { border-bottom: none; }
+  .t-display { font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: 56px; line-height: 0.92; letter-spacing: -0.01em; }
+  .t-heading { font-family: var(--font-display); font-stretch: 68%; font-weight: 800; font-size: 32px; line-height: 1; }
+  .t-subheading { font-family: var(--font-display); font-stretch: 75%; font-weight: 700; font-size: 20px; line-height: 1.15; }
+  .t-body { font-size: 16px; line-height: 1.45; }
+  .t-body-sm { font-size: 14px; line-height: 1.4; }
+  .t-caption { font-size: 13px; font-weight: 500; line-height: 1.35; }
+  .t-label { font-size: 12px; font-weight: 600; line-height: 1.2; }
+  .t-mono { font-family: var(--font-mono); font-size: 12px; font-weight: 500; }
+  .radius-box { width: 88px; height: 88px; background: var(--surface3); border: 1px solid var(--border-visible); }
+  .elev-card { width: 180px; height: 104px; background: var(--surface1); border: 1px solid var(--border); border-radius: var(--radius-component); padding: var(--space-md); font-size: 13px; color: var(--text2); }
+  .space-bar { height: 16px; background: var(--accent-subtle); border: 1px solid var(--accent); border-radius: 2px; }
+  .space-row { display: grid; grid-template-columns: 120px 48px 1fr; align-items: center; gap: var(--space-md); width: 100%; font-size: 13px; color: var(--text2); }
+  .icon-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-md); width: 100%; }
+  .icon-cell { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); font-size: 11px; color: var(--text3); }
+  .icon-cell i { color: var(--text1); }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); height: 52px; padding: 0 var(--space-lg); border-radius: var(--radius-control); font-size: 16px; font-weight: 600; line-height: 1; white-space: nowrap; border: 1px solid transparent; transition: background var(--dur-fast) var(--step); }
+  .btn i { font-size: 20px; }
+  .btn--sm { height: 44px; padding: 0 var(--space-md); font-size: 14px; }
+  .btn--sm i { font-size: 18px; }
+  .btn--lg { height: 60px; padding: 0 var(--space-xl); font-size: 17px; }
+  .btn--primary { background: var(--accent-fill); color: var(--on-accent); }
+  .btn--primary:hover, .btn--primary.is-hover { background: var(--brand-400); }
+  .btn--primary:active, .btn--primary.is-active { background: var(--accent-press); }
+  .btn--secondary { background: var(--surface2); color: var(--text1); border-color: var(--border-visible); }
+  .btn--secondary:hover, .btn--secondary.is-hover { background: var(--surface3); }
+  .btn--ghost { color: var(--text2); height: 44px; }
+  .btn--ghost:hover, .btn--ghost.is-hover { background: var(--surface2); color: var(--text1); }
+  .btn--destructive { background: var(--error-bg); color: var(--error); border-color: color-mix(in srgb, var(--error) 40%, transparent); }
+  .btn--mapping { background: var(--mapping-bg); color: var(--mapping); border-color: color-mix(in srgb, var(--mapping) 45%, transparent); }
+  .btn--projector { background: var(--projector-bg); color: var(--projector); border-color: color-mix(in srgb, var(--projector) 45%, transparent); }
+  .is-focus { box-shadow: 0 0 0 2px var(--surface1), 0 0 0 4px var(--accent); }
+  .is-disabled { opacity: 0.4; pointer-events: none; }
+  .spin-sm { width: 18px; height: 18px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--on-accent) 25%, transparent); border-top-color: var(--on-accent); animation: spin 900ms steps(8, end) infinite; }
+  .icon-btn { width: 52px; padding: 0; }
+  .icon-btn.btn--sm { width: 44px; }
+  .icon-btn.btn--lg { width: 60px; }
+  .toggle-btn { display: inline-flex; align-items: center; gap: var(--space-xs); height: 44px; padding: 0 var(--space-md); border-radius: var(--radius-control); border: 1px solid var(--border-visible); background: var(--surface2); color: var(--text2); font-size: 14px; font-weight: 600; }
+  .toggle-btn i { font-size: 18px; }
+  .toggle-btn.is-on { background: var(--accent-subtle); border-color: var(--accent); color: var(--accent); }
+  .toggle-btn.is-hover { color: var(--text1); background: var(--surface3); }
+  .seg { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-control); }
+  .seg-item { height: 36px; padding: 0 var(--space-md); border-radius: var(--radius-component); font-size: 14px; font-weight: 600; color: var(--text2); border: 1px solid transparent; }
+  .seg-item.is-selected { background: var(--accent-subtle); border-color: var(--accent); color: var(--accent); }
+  .seg-item.is-hover { color: var(--text1); }
+  .menu { width: 240px; background: var(--surface1); border: 1px solid var(--border-visible); border-radius: var(--radius-component); box-shadow: var(--shadow-2); padding: 4px; }
+  .menu-item { display: flex; align-items: center; gap: var(--space-sm); height: 44px; padding: 0 var(--space-sm); border-radius: var(--radius-element); font-size: 14px; color: var(--text1); width: 100%; }
+  .menu-item i { font-size: 18px; color: var(--text2); }
+  .menu-item .menu-trail { margin-left: auto; color: var(--text3); font-size: 13px; }
+  .menu-item.is-hover { background: var(--surface2); }
+  .menu-item.is-checked { background: var(--accent-subtle); }
+  .menu-item.is-checked .menu-check { color: var(--accent); margin-left: auto; }
+  .menu-item.is-danger { color: var(--error); }
+  .menu-item.is-danger i { color: var(--error); }
+  .menu-sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+  /* Inputs */
+  .field { display: flex; flex-direction: column; gap: var(--space-xs); width: 260px; }
+  .field-label { font-size: 12px; font-weight: 600; color: var(--text2); line-height: 1.2; }
+  .input { position: relative; display: flex; align-items: center; height: 48px; padding: 0 var(--space-md); background: var(--surface3); border: 1px solid var(--border-visible); border-radius: var(--radius-control); font-size: 16px; color: var(--text1); gap: var(--space-xs); }
+  .input .ph-bold { font-size: 18px; color: var(--text3); }
+  .input-placeholder { color: var(--text3); }
+  .input.is-hover { border-color: var(--text3); }
+  .input.is-focused { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-subtle); }
+  .input.is-error { border-color: var(--error); }
+  .input.is-success { border-color: var(--success); }
+  .input.is-readonly { background: var(--surface2); border-style: dashed; color: var(--text2); }
+  .input-clear { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
+  .field-help { font-size: 13px; color: var(--text3); }
+  .field-help.is-error { color: var(--error); }
+  .field-help.is-success { color: var(--success); }
+  .textarea { height: auto; min-height: 100px; align-items: flex-start; padding: var(--space-sm) var(--space-md); line-height: 1.45; }
+  .count { font-size: 13px; color: var(--text3); align-self: flex-end; }
+  .select-chevron { margin-left: auto; }
+  .select.is-open { border-color: var(--accent); }
+  .select.is-open .select-chevron { transform: rotate(180deg); }
+  .check { display: inline-flex; align-items: center; gap: var(--space-sm); font-size: 16px; min-height: 44px; }
+  .box { width: 22px; height: 22px; border-radius: var(--radius-element); border: 1.5px solid var(--border-visible); position: relative; flex-shrink: 0; }
+  .box.is-checked { background: var(--accent-fill); border-color: var(--accent-fill); }
+  .box.is-checked::after { content: ""; position: absolute; left: 6px; top: 4px; width: 10px; height: 5px; border-left: 2px solid var(--on-accent); border-bottom: 2px solid var(--on-accent); transform: rotate(-45deg); }
+  .box.is-indeterminate { background: var(--accent-fill); border-color: var(--accent-fill); }
+  .box.is-indeterminate::after { content: ""; position: absolute; left: 6px; top: 9px; width: 8px; height: 2px; background: var(--on-accent); }
+  .box.is-hover { border-color: var(--text3); }
+  .box.is-focus { box-shadow: 0 0 0 2px var(--surface1), 0 0 0 4px var(--accent); }
+  .radio { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border-visible); position: relative; flex-shrink: 0; }
+  .radio.is-selected { border-color: var(--accent); }
+  .radio.is-selected::after { content: ""; position: absolute; inset: 0; margin: auto; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .radio.is-hover { border-color: var(--text3); }
+  .radio.is-focus { box-shadow: 0 0 0 2px var(--surface1), 0 0 0 4px var(--accent); }
+  .switch { width: 52px; height: 32px; flex-shrink: 0; border-radius: var(--radius-pill); background: var(--surface3); border: 1px solid var(--border-visible); position: relative; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--text3); }
+  .switch.is-on { background: var(--accent-subtle); border-color: var(--accent); }
+  .switch.is-on::after { left: 23px; background: var(--accent); }
+  .switch.is-hover { border-color: var(--text3); }
+  .switch.is-focus { box-shadow: 0 0 0 2px var(--surface1), 0 0 0 4px var(--accent); }
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); width: 300px; min-height: 56px; border-bottom: 1px solid var(--border); }
+  .slider { width: 280px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 14px; color: var(--text2); }
+  .slider-head strong { color: var(--text1); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .slider-head strong.is-dragging { color: var(--accent); }
+  .track { position: relative; height: 6px; border-radius: var(--radius-pill); background: var(--surface3); margin: 19px 0; }
+  .track-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--radius-pill); background: var(--accent); }
+  .track-fill--mapping { background: var(--mapping); }
+  .thumb { position: absolute; top: 50%; width: 24px; height: 24px; margin-left: -12px; transform: translateY(-50%); border-radius: 50%; background: var(--text1); box-shadow: 0 0 0 2px var(--surface1); }
+  .thumb.is-hover { box-shadow: 0 0 0 2px var(--accent); }
+  .thumb.is-active { width: 28px; height: 28px; margin-left: -14px; }
+  .thumb.is-focus { box-shadow: 0 0 0 2px var(--surface1), 0 0 0 4px var(--accent); }
+  .cal { width: 300px; background: var(--surface1); border: 1px solid var(--border); border-radius: var(--radius-component); padding: var(--space-md); }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-sm); }
+  .cal-title { font-family: var(--font-display); font-stretch: 75%; font-weight: 700; font-size: 20px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .cal-dow { font-size: 12px; font-weight: 600; color: var(--text3); text-align: center; height: 28px; line-height: 28px; }
+  .cal-day { height: 38px; border-radius: var(--radius-element); font-size: 14px; display: grid; place-items: center; color: var(--text1); font-variant-numeric: tabular-nums; border: 1px solid transparent; }
+  .cal-day.is-muted { color: var(--text4); }
+  .cal-day.is-today { border-color: var(--border-visible); font-weight: 700; }
+  .cal-day.is-range { background: var(--surface2); }
+  .cal-day.is-selected { background: var(--accent-subtle); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .combo-list { width: 260px; margin-top: var(--space-2xs); background: var(--surface1); border: 1px solid var(--border-visible); border-radius: var(--radius-component); box-shadow: var(--shadow-2); padding: 4px; }
+  .combo-item { display: flex; align-items: center; gap: var(--space-sm); height: 44px; padding: 0 var(--space-sm); border-radius: var(--radius-element); font-size: 14px; }
+  .combo-item.is-hover { background: var(--surface2); }
+  .combo-item mark { background: transparent; color: var(--accent); font-weight: 700; }
+  .combo-empty { padding: var(--space-md); font-size: 14px; color: var(--text3); }
+  .mini-gel { width: 20px; height: 32px; border-radius: var(--radius-element); border: 1px solid color-mix(in srgb, var(--gel) 60%, transparent); background: color-mix(in srgb, var(--gel) 26%, var(--surface1)); flex-shrink: 0; }
+  .mini-num { font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: 18px; color: color-mix(in srgb, var(--gel) var(--gel-ink), var(--text1)); }
+
+  /* Data display */
+  .card { width: 260px; background: var(--surface1); border: 1px solid var(--border); border-radius: var(--radius-component); padding: var(--space-md); display: flex; flex-direction: column; gap: var(--space-xs); }
+  .card-title { font-family: var(--font-display); font-stretch: 75%; font-weight: 700; font-size: 20px; line-height: 1.15; }
+  .card-desc { font-size: 14px; color: var(--text2); }
+  .card-meta { font-size: 13px; color: var(--text3); }
+  .card--featured { border-left: 4px solid var(--gel); }
+  .card--image { padding: 0; overflow: hidden; }
+  .card-media { height: 96px; background: linear-gradient(180deg, color-mix(in srgb, var(--gel) 40%, transparent), color-mix(in srgb, var(--gel) 10%, transparent)), var(--surface2); border-bottom: 1px solid color-mix(in srgb, var(--gel) 50%, transparent); }
+  .card-pad { padding: var(--space-md); display: flex; flex-direction: column; gap: var(--space-xs); }
+  .card.is-hover { background: var(--surface2); }
+  .card.is-selected { background: var(--accent-subtle); border-color: var(--accent); }
+  .avatar { display: grid; place-items: center; border-radius: var(--radius-component); background: var(--surface3); border: 1px solid var(--border-visible); color: var(--text2); font-family: var(--font-display); font-stretch: 75%; font-weight: 700; position: relative; }
+  .avatar--sm { width: 28px; height: 28px; font-size: 13px; }
+  .avatar--md { width: 40px; height: 40px; font-size: 14px; }
+  .avatar--lg { width: 56px; height: 56px; font-size: 16px; }
+  .avatar i { font-size: 20px; color: var(--text1); }
+  .avatar-dot { position: absolute; right: -2px; bottom: -2px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--surface1); }
+  .avatar-group { display: flex; }
+  .avatar-group .avatar { margin-left: -8px; box-shadow: 0 0 0 2px var(--surface1); }
+  .avatar-group .avatar:first-child { margin-left: 0; }
+  .bg-success { background: var(--success); } .bg-warning { background: var(--warning); } .bg-error { background: var(--error); } .bg-muted { background: var(--text3); }
+  .badge { display: inline-flex; align-items: center; justify-content: center; height: 20px; min-width: 20px; padding: 0 6px; border-radius: var(--radius-element); font-size: 13px; font-weight: 700; line-height: 1; }
+  .badge--neutral { background: var(--surface3); color: var(--text2); }
+  .badge--info { background: var(--accent-subtle); color: var(--accent); }
+  .badge--success { background: var(--success-bg); color: var(--success); }
+  .badge--warning { background: var(--warning-bg); color: var(--warning); }
+  .badge--error { background: var(--error-bg); color: var(--error); }
+  .badge-anchor { position: relative; }
+  .badge-anchor .badge { position: absolute; top: -6px; right: -6px; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--surface2); color: var(--text2); font-size: 12px; font-weight: 600; line-height: 1; }
+  .tag i { font-size: 14px; }
+  .tag.is-selected { background: var(--accent-subtle); border-color: var(--accent); color: var(--accent); }
+  .tag.is-hover { color: var(--text1); border-color: var(--border-visible); }
+  .tag--gel { border-color: color-mix(in srgb, var(--gel) 55%, transparent); color: var(--text1); }
+  .tag--gel::before { content: ""; width: 8px; height: 14px; border-radius: 2px; background: color-mix(in srgb, var(--gel) 70%, transparent); }
+  .table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface1); border: 1px solid var(--border); border-radius: var(--radius-component); overflow: hidden; }
+  .table th { height: 40px; background: var(--surface2); color: var(--text2); font-size: 13px; font-weight: 600; text-align: left; padding: 0 var(--space-sm); border-bottom: 1px solid var(--border-visible); }
+  .table th.is-sorted { color: var(--text1); }
+  .table th.is-sorted i { color: var(--accent); font-size: 12px; }
+  .table td { height: 52px; padding: 0 var(--space-sm); border-bottom: 1px solid var(--border); }
+  .table tr:last-child td { border-bottom: none; }
+  .table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .table tr.is-hover td { background: var(--surface2); }
+  .table tr.is-selected td { background: var(--accent-subtle); }
+  .table tr.is-selected td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+  .cell-gel { display: flex; align-items: center; gap: var(--space-sm); }
+  .skel { background: var(--surface2); }
+  .skel-line { height: 12px; border-radius: var(--radius-element); }
+  .skel-head { height: 24px; width: 60%; border-radius: var(--radius-element); }
+  .skel-circle { width: 40px; height: 40px; border-radius: 50%; }
+  .skel-card { height: 96px; border-radius: var(--radius-component); }
+  .skel-strip { width: 80px; height: 156px; border-radius: var(--radius-component); border: 1px dashed var(--border-visible); background: transparent; }
+
+  /* Navigation */
+  .tabs-line { display: flex; gap: var(--space-lg); border-bottom: 1px solid var(--border); width: 100%; }
+  .tab-line { height: 44px; font-size: 14px; font-weight: 600; color: var(--text2); position: relative; }
+  .tab-line.is-active { color: var(--text1); }
+  .tab-line.is-active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--accent); border-radius: 3px 3px 0 0; }
+  .tab-line.is-hover { color: var(--text1); }
+  .tab-line.is-disabled { opacity: 0.4; }
+  .crumbs { display: flex; align-items: center; gap: var(--space-xs); font-size: 14px; }
+  .crumb { color: var(--text2); text-decoration: none; }
+  .crumb.is-hover { color: var(--text1); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+  .crumb-sep { color: var(--text3); font-size: 12px; }
+  .crumb-current { color: var(--text1); font-weight: 600; }
+  .pager { display: flex; gap: 4px; }
+  .page-btn { min-width: 44px; height: 44px; padding: 0 var(--space-xs); border-radius: var(--radius-control); border: 1px solid var(--border); background: var(--surface2); color: var(--text2); font-size: 14px; font-weight: 600; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+  .page-btn.is-current { background: var(--accent-subtle); border-color: var(--accent); color: var(--accent); }
+  .page-btn.is-hover { color: var(--text1); background: var(--surface3); }
+  .page-btn.is-disabled { opacity: 0.4; }
+  .tabbar { width: 390px; height: 64px; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface1); border: 1px solid var(--border); border-radius: var(--radius-component); overflow: hidden; }
+  .tabbar-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text3); position: relative; }
+  .tabbar-item i { font-size: 24px; }
+  .tabbar-item.is-active { color: var(--accent); }
+  .tabbar-item.is-active::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; background: var(--accent); border-radius: 0 0 3px 3px; }
+  .tabbar-item.is-hover { color: var(--text2); }
+  .link { color: var(--accent); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .link.is-hover { text-decoration-thickness: 2px; }
+  .link.is-focus { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+  .link.is-visited { color: var(--text2); text-decoration-color: var(--accent); }
+  .link-standalone { display: inline-flex; align-items: center; gap: var(--space-2xs); color: var(--accent); font-weight: 600; text-decoration: none; font-size: 14px; min-height: 44px; }
+
+  /* Feedback */
+  .alert { width: 100%; display: flex; gap: var(--space-sm); padding: var(--space-md); border-radius: var(--radius-component); border: 1px solid transparent; }
+  .alert > i { font-size: 20px; margin-top: 1px; }
+  .alert-title { font-size: 14px; font-weight: 600; }
+  .alert-desc { font-size: 14px; color: var(--text2); }
+  .alert-close { margin-left: auto; width: 44px; height: 44px; margin-top: -12px; margin-right: -12px; display: grid; place-items: center; color: var(--text3); flex-shrink: 0; }
+  .alert--info { background: var(--accent-subtle); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+  .alert--info > i { color: var(--accent); }
+  .alert--success { background: var(--success-bg); border-color: color-mix(in srgb, var(--success) 40%, transparent); }
+  .alert--success > i { color: var(--success); }
+  .alert--warning { background: var(--warning-bg); border-color: color-mix(in srgb, var(--warning) 40%, transparent); }
+  .alert--warning > i { color: var(--warning); }
+  .alert--error { background: var(--error-bg); border-color: color-mix(in srgb, var(--error) 40%, transparent); }
+  .alert--error > i { color: var(--error); }
+  .toast { width: 350px; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); background: var(--surface3); border-radius: var(--radius-control); box-shadow: var(--shadow-2); font-size: 14px; }
+  .toast > i { font-size: 20px; }
+  .toast-action { margin-left: auto; height: 36px; padding: 0 var(--space-sm); color: var(--accent); font-weight: 600; font-size: 14px; }
+  .c-neutral { color: var(--text2); } .c-success { color: var(--success); } .c-warning { color: var(--warning); } .c-error { color: var(--error); }
+  .progress { width: 280px; }
+  .progress-head { display: flex; justify-content: space-between; font-size: 13px; color: var(--text2); margin-bottom: var(--space-xs); }
+  .bar { position: relative; height: 6px; border-radius: var(--radius-pill); background: var(--surface3); overflow: hidden; }
+  .bar-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--radius-pill); background: var(--accent); }
+  .bar-fill--success { background: var(--success); } .bar-fill--warning { background: var(--warning); } .bar-fill--error { background: var(--error); }
+  .bar-fill--indet { width: 30%; animation: indet 1200ms steps(6, end) infinite; }
+  @keyframes indet { from { left: -30%; } to { left: 100%; } }
+  .ring { width: 64px; height: 64px; }
+  .spinner { border-radius: 50%; border-style: solid; border-color: var(--surface3); border-top-color: var(--accent); animation: spin 900ms steps(8, end) infinite; }
+  .spinner--sm { width: 16px; height: 16px; border-width: 3px; }
+  .spinner--md { width: 24px; height: 24px; border-width: 3px; }
+  .spinner--lg { width: 40px; height: 40px; border-width: 3px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .empty { width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; padding: var(--space-2xl) 0 var(--space-lg); gap: var(--space-xs); }
+  .empty-title { font-family: var(--font-display); font-stretch: 75%; font-weight: 700; font-size: 20px; color: var(--text2); margin-top: var(--space-md); }
+  .empty-desc { font-size: 16px; color: var(--text3); max-width: 300px; margin-bottom: var(--space-md); }
+
+  /* Overlays */
+  .overlay-stage { position: relative; width: 100%; height: 360px; border-radius: var(--radius-component); overflow: hidden; background: var(--background); border: 1px solid var(--border); }
+  .overlay-stage--sheet { width: 390px; height: 420px; }
+  .scrim { position: absolute; inset: 0; background: var(--scrim); }
+  .modal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 340px; background: var(--surface1); border: 1px solid var(--border); border-radius: var(--radius-container); padding: var(--space-lg); box-shadow: var(--shadow-3); }
+  .modal-title { font-family: var(--font-display); font-stretch: 75%; font-weight: 700; font-size: 20px; margin-bottom: var(--space-xs); }
+  .modal-desc { font-size: 14px; color: var(--text2); margin-bottom: var(--space-lg); }
+  .modal-actions { display: flex; flex-direction: column; gap: var(--space-xs); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface1); border-top: 1px solid var(--border); border-radius: var(--radius-container) var(--radius-container) 0 0; padding: var(--space-xs) var(--space-gutter) var(--space-2xl); box-shadow: var(--shadow-3); }
+  .sheet-handle { width: 36px; height: 4px; border-radius: var(--radius-pill); background: var(--border-visible); margin: 0 auto var(--space-md); }
+  .popover { position: relative; width: 260px; background: var(--surface1); border: 1px solid var(--border-visible); border-radius: var(--radius-component); box-shadow: var(--shadow-2); padding: var(--space-md); font-size: 14px; color: var(--text2); }
+  .popover::before { content: ""; position: absolute; top: -7px; left: 32px; width: 12px; height: 12px; background: var(--surface1); border-left: 1px solid var(--border-visible); border-top: 1px solid var(--border-visible); transform: rotate(45deg); }
+  .popover-title { color: var(--text1); font-weight: 600; margin-bottom: var(--space-2xs); }
+  .tip-wrap { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); position: relative; padding: 48px 60px; }
+  .tooltip { position: absolute; background: var(--surface3); color: var(--text1); font-size: 13px; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-element); max-width: 220px; white-space: nowrap; box-shadow: var(--shadow-2); line-height: 1.2; }
+  .tooltip::after { content: ""; position: absolute; width: 8px; height: 8px; background: var(--surface3); transform: rotate(45deg); }
+  .tooltip--top { bottom: calc(50% + 30px); }
+  .tooltip--top::after { bottom: -4px; left: 50%; margin-left: -4px; }
+  .tooltip--bottom { top: calc(50% + 30px); }
+  .tooltip--bottom::after { top: -4px; left: 50%; margin-left: -4px; }
+  .tooltip--left { right: calc(50% + 34px); top: 50%; transform: translateY(-50%); }
+  .tooltip--left::after { right: -4px; top: 50%; margin-top: -4px; }
+  .tooltip--right { left: calc(50% + 34px); top: 50%; transform: translateY(-50%); }
+  .tooltip--right::after { left: -4px; top: 50%; margin-top: -4px; }
+  .accordion { width: 100%; background: var(--surface1); border: 1px solid var(--border); border-radius: var(--radius-component); overflow: hidden; }
+  .acc-item { border-bottom: 1px solid var(--border); }
+  .acc-item:last-child { border-bottom: none; }
+  .acc-head { width: 100%; height: 56px; padding: 0 var(--space-md); display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 600; color: var(--text1); }
+  .acc-head i { color: var(--text3); font-size: 16px; }
+  .acc-item.is-open .acc-head i { transform: rotate(180deg); }
+  .acc-item.is-hover .acc-head { background: var(--surface2); }
+  .acc-item.is-focus .acc-head { box-shadow: inset 0 0 0 2px var(--accent); }
+  .acc-item.is-disabled { opacity: 0.4; }
+  .acc-body { padding: 0 var(--space-md) var(--space-md); font-size: 16px; color: var(--text2); }
+
+  /* Floating bar */
+  .floating-bar { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface1); border: 1.5px solid var(--border); box-shadow: var(--shadow-2); }
+  .mode-btn { height: 36px; border-radius: 999px; border: 1px solid transparent; background: transparent; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 0 14px; font-family: var(--font-body, sans-serif); font-size: 12px; font-weight: 600; color: var(--text3); transition: background 90ms steps(3, end), color 90ms steps(3, end); outline: none; }
+  .mode-btn:hover { color: var(--text1); }
+  .mode-btn.active { background: var(--accent-subtle); border-color: var(--accent); color: var(--accent); }
+  .mode-btn i { font-size: 14px; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="cl-shell">
+  <aside class="cl-toc">
+    <h1>Gelatina</h1>
+    <p class="cl-toc-sub-title">Biblioteca de componentes para AMBIENT</p>
+    <nav>
+      <div class="cl-toc-category active" data-cat="signature">Firma</div>
+      <a class="cl-toc-sub" href="#gel-strip" data-cat="signature">Gel strip</a>
+      <a class="cl-toc-sub" href="#gel-library" data-cat="signature">Muestrario G-01 a G-17</a>
+      <a class="cl-toc-sub" href="#gel-fan" data-cat="signature">Gel fan</a>
+      <a class="cl-toc-sub" href="#projector-chip" data-cat="signature">Projector chip</a>
+      <a class="cl-toc-sub" href="#mapping-handle" data-cat="signature">Mapping handle</a>
+
+      <div class="cl-toc-category" data-cat="foundations">Foundations</div>
+      <a class="cl-toc-sub" href="#colors" data-cat="foundations">Colors</a>
+      <a class="cl-toc-sub" href="#typography" data-cat="foundations">Typography</a>
+      <a class="cl-toc-sub" href="#radii" data-cat="foundations">Radii</a>
+      <a class="cl-toc-sub" href="#elevation" data-cat="foundations">Elevation</a>
+      <a class="cl-toc-sub" href="#spacing" data-cat="foundations">Spacing</a>
+      <a class="cl-toc-sub" href="#iconography" data-cat="foundations">Iconography</a>
+
+      <div class="cl-toc-category" data-cat="actions">Actions</div>
+      <a class="cl-toc-sub" href="#button" data-cat="actions">Button</a>
+      <a class="cl-toc-sub" href="#icon-button" data-cat="actions">Icon Button</a>
+      <a class="cl-toc-sub" href="#toggle-button" data-cat="actions">Toggle Button</a>
+      <a class="cl-toc-sub" href="#segmented-control" data-cat="actions">Segmented Control</a>
+      <a class="cl-toc-sub" href="#dropdown-menu" data-cat="actions">Dropdown Menu</a>
+
+      <div class="cl-toc-category" data-cat="inputs">Inputs</div>
+      <a class="cl-toc-sub" href="#text-input" data-cat="inputs">Text Input</a>
+      <a class="cl-toc-sub" href="#textarea" data-cat="inputs">Textarea</a>
+      <a class="cl-toc-sub" href="#select" data-cat="inputs">Select</a>
+      <a class="cl-toc-sub" href="#checkbox" data-cat="inputs">Checkbox</a>
+      <a class="cl-toc-sub" href="#radio-group" data-cat="inputs">Radio Group</a>
+      <a class="cl-toc-sub" href="#switch" data-cat="inputs">Switch</a>
+      <a class="cl-toc-sub" href="#slider" data-cat="inputs">Slider</a>
+      <a class="cl-toc-sub" href="#date-picker" data-cat="inputs">Date Picker</a>
+      <a class="cl-toc-sub" href="#combobox" data-cat="inputs">Combobox</a>
+
+      <div class="cl-toc-category" data-cat="data-display">Data Display</div>
+      <a class="cl-toc-sub" href="#card" data-cat="data-display">Card</a>
+      <a class="cl-toc-sub" href="#avatar" data-cat="data-display">Avatar</a>
+      <a class="cl-toc-sub" href="#badge" data-cat="data-display">Badge</a>
+      <a class="cl-toc-sub" href="#tag" data-cat="data-display">Tag</a>
+      <a class="cl-toc-sub" href="#data-table" data-cat="data-display">Data Table</a>
+      <a class="cl-toc-sub" href="#skeleton" data-cat="data-display">Skeleton</a>
+
+      <div class="cl-toc-category" data-cat="navigation">Navigation</div>
+      <a class="cl-toc-sub" href="#tabs" data-cat="navigation">Tabs</a>
+      <a class="cl-toc-sub" href="#breadcrumb" data-cat="navigation">Breadcrumb</a>
+      <a class="cl-toc-sub" href="#pagination" data-cat="navigation">Pagination</a>
+      <a class="cl-toc-sub" href="#nav-menu" data-cat="navigation">Nav Menu</a>
+      <a class="cl-toc-sub" href="#link" data-cat="navigation">Link</a>
+
+      <div class="cl-toc-category" data-cat="feedback">Feedback</div>
+      <a class="cl-toc-sub" href="#alert" data-cat="feedback">Alert</a>
+      <a class="cl-toc-sub" href="#toast" data-cat="feedback">Toast</a>
+      <a class="cl-toc-sub" href="#progress" data-cat="feedback">Progress</a>
+      <a class="cl-toc-sub" href="#spinner" data-cat="feedback">Spinner</a>
+      <a class="cl-toc-sub" href="#empty-state" data-cat="feedback">Empty State</a>
+
+      <div class="cl-toc-category" data-cat="overlays">Overlays</div>
+      <a class="cl-toc-sub" href="#modal" data-cat="overlays">Modal</a>
+      <a class="cl-toc-sub" href="#popover" data-cat="overlays">Popover</a>
+      <a class="cl-toc-sub" href="#tooltip" data-cat="overlays">Tooltip</a>
+      <a class="cl-toc-sub" href="#accordion" data-cat="overlays">Accordion</a>
+    </nav>
+    <div class="cl-views">
+      <a class="cl-view-link" href="preview.html"><i class="ph-bold ph-squares-four"></i>Vista previa</a>
+      <a class="cl-view-link" href="landing-page.html"><i class="ph-bold ph-browser"></i>Landing</a>
+      <a class="cl-view-link" href="app-screen.html"><i class="ph-bold ph-device-mobile"></i>Pantalla de app</a>
+    </div>
+  </aside>
+
+  <main class="cl-main">
+    <!-- Signature -->
+    <section id="cat-signature" class="cl-category-panel active">
+      <h2 class="cl-cat-title">Firma</h2>
+
+      <div id="gel-strip" class="cl-component-group">
+        <h3>Gel strip</h3>
+        <p>Every visual is a numbered translucent gel. Punched hole, large condensed catalog number, name at the bottom, 1px tinted edge. Nothing else lives on a strip.</p>
+        <div class="cl-canvas">
+          <div class="cl-variant"><span class="cl-variant-label">Default</span>
+            <div class="gel" style="--gel: var(--g12)"><span class="gel-hole"></span><span class="gel-num">G-12</span><span class="gel-name">Mar Luminoso</span></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Pressed</span>
+            <div class="gel is-pressed" style="--gel: var(--g12)"><span class="gel-hole"></span><span class="gel-num">G-12</span><span class="gel-name">Mar Luminoso</span></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Selected + live</span>
+            <div class="gel is-selected" style="--gel: var(--g07)"><span class="gel-hole"></span><span class="gel-live"></span><span class="gel-num">G-07</span><span class="gel-name">Espiral Hipnótica</span></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Focus</span>
+            <div class="gel is-focused" style="--gel: var(--g04)"><span class="gel-hole"></span><span class="gel-num">G-04</span><span class="gel-name">Cortinas del Norte</span></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Disabled</span>
+            <div class="gel is-disabled" style="--gel: var(--g15)"><span class="gel-hole"></span><span class="gel-num">G-15</span><span class="gel-name">Dumbo</span></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Empty slot</span>
+            <div class="gel gel--empty"><span class="gel-hole"></span><span class="gel-num">G-00</span><span class="gel-name">Sin gelatina</span></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Large</span>
+            <div class="gel gel--lg" style="--gel: var(--g10)"><span class="gel-hole"></span><span class="gel-num">G-10</span><span class="gel-name">Hora Dorada</span></div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Size small / large</td><td class="col-value">80 x 156px / 132 x 260px</td></tr>
+          <tr><td>Fill</td><td class="col-value">tint 30% to 12% at 70%, over <code>var(--surface1)</code></td></tr>
+          <tr><td>Edge</td><td class="col-value">1px tint at 60%, radius <code>var(--radius-component)</code> 10px</td></tr>
+          <tr><td>Number</td><td class="col-value">Archivo 800, font-stretch 62%, 28px / 56px, tint color</td></tr>
+          <tr><td>Name</td><td class="col-value">Archivo 600, 13px / 16px, font-stretch 85%, <code>var(--text1)</code></td></tr>
+          <tr><td>Selected</td><td class="col-value">2px <code>var(--accent)</code> ring outside a 2px gap</td></tr>
+          <tr><td>Live</td><td class="col-value">8px solid <code>var(--live)</code> dot beside the punch hole</td></tr>
+        </table>
+      </div>
+
+      <div id="gel-library" class="cl-component-group">
+        <h3>Muestrario G-01 a G-17</h3>
+        <p>The full visual library. Each tint belongs to one visual and appears only on its strip, detail header and preview frame.</p>
+        <div class="cl-canvas">
+          <div class="gel-grid" id="gel-grid"></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Grid</td><td class="col-value">4 columns of 80px on a 390px phone, 8px gap, 20px gutter</td></tr>
+          <tr><td>Order</td><td class="col-value">Catalog order G-01 to G-17, never sorted by color</td></tr>
+          <tr><td>Long names</td><td class="col-value">Wrap to two lines, soft hyphen for single long words</td></tr>
+        </table>
+      </div>
+
+      <div id="gel-fan" class="cl-component-group">
+        <h3>Gel fan</h3>
+        <p>The swatchbook fanned open under a top spotlight. The only continuously moving element in the language: 14s alternate sway within 3deg, still under reduced motion.</p>
+        <div class="cl-canvas cl-canvas--bg" style="padding: 0">
+          <div class="fan-stage">
+            <div class="fan">
+              <div class="gel gel--lg" style="--gel: var(--g03); transform: rotate(-24deg)"><span class="gel-hole"></span><span class="gel-num">G-03</span><span class="gel-name">Mar de Luz</span></div>
+              <div class="gel gel--lg" style="--gel: var(--g12); transform: rotate(-12deg)"><span class="gel-hole"></span><span class="gel-num">G-12</span><span class="gel-name">Mar Luminoso</span></div>
+              <div class="gel gel--lg" style="--gel: var(--g07); transform: rotate(0deg)"><span class="gel-hole"></span><span class="gel-num">G-07</span><span class="gel-name">Espiral Hipnótica</span></div>
+              <div class="gel gel--lg" style="--gel: var(--g10); transform: rotate(12deg)"><span class="gel-hole"></span><span class="gel-num">G-10</span><span class="gel-name">Hora Dorada</span></div>
+              <div class="gel gel--lg" style="--gel: var(--g02); transform: rotate(24deg)"><span class="gel-hole"></span><span class="gel-num">G-02</span><span class="gel-name">Magma Viva</span></div>
+            </div>
+          </div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Strips</td><td class="col-value">5 to 7 large strips, -24deg to 24deg, shared pivot 150px below the strips</td></tr>
+          <tr><td>Motion</td><td class="col-value">rotate -3deg to 3deg, 14s ease-in-out, infinite alternate</td></tr>
+          <tr><td>Where</td><td class="col-value">Landing hero, one preview widget. Never on screens with controls</td></tr>
+        </table>
+      </div>
+
+      <div id="projector-chip" class="cl-component-group">
+        <h3>Projector chip</h3>
+        <p>Always visible top-right on product screens. Cyan means the HY320 is there.</p>
+        <div class="cl-canvas">
+          <div class="cl-variant"><span class="cl-variant-label">Connected</span><span class="pill pill--projector"><i class="ph-bold ph-projector-screen"></i>HY320 conectado</span></div>
+          <div class="cl-variant"><span class="cl-variant-label">Searching</span><span class="pill pill--searching"><span class="spinner spinner--sm"></span>Buscando HY320</span></div>
+          <div class="cl-variant"><span class="cl-variant-label">Lost</span><span class="pill pill--error"><i class="ph-bold ph-plugs"></i>Sin señal</span></div>
+          <div class="cl-variant"><span class="cl-variant-label">Live</span><span class="pill pill--live"><span class="dot"></span>En vivo</span></div>
+          <div class="cl-variant"><span class="cl-variant-label">Mapping</span><span class="pill pill--mapping"><i class="ph-bold ph-crosshair"></i>Mapeando</span></div>
+          <div class="cl-variant"><span class="cl-variant-label">Warning</span><span class="pill pill--warning"><i class="ph-bold ph-thermometer-simple"></i>Lámpara tibia</span></div>
+          <div class="cl-variant"><span class="cl-variant-label">Success</span><span class="pill pill--success"><i class="ph-bold ph-check"></i>Mapeo guardado</span></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Height / radius</td><td class="col-value">28px / <code>var(--radius-pill)</code></td></tr>
+          <tr><td>Connected</td><td class="col-value"><code>var(--projector-bg)</code> fill, <code>var(--projector)</code> text, edge at 45%</td></tr>
+          <tr><td>Label</td><td class="col-value">Archivo 600 12px, sentence case, line-height 1</td></tr>
+        </table>
+      </div>
+
+      <div id="mapping-handle" class="cl-component-group">
+        <h3>Mapping handle</h3>
+        <p>The corner you drag to fit the visual onto a cabinet door. Steel is the only color in the mapping editor besides the amber save.</p>
+        <div class="cl-canvas">
+          <div class="cl-variant"><span class="cl-variant-label">Default</span><span class="handle"></span></div>
+          <div class="cl-variant"><span class="cl-variant-label">Dragging</span><span class="handle is-active" style="margin-top: 40px"><span class="handle-readout">x 0,912  y 0,103</span></span></div>
+          <div class="cl-variant"><span class="cl-variant-label">Save</span><button class="btn btn--primary btn--sm"><i class="ph-bold ph-check"></i>Guardar mapeo</button></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Hit area</td><td class="col-value">44px circle</td></tr>
+          <tr><td>Visual</td><td class="col-value">20px ring, 2px <code>var(--mapping)</code>, <code>var(--mapping-bg)</code> fill; 28px while dragging</td></tr>
+          <tr><td>Readout</td><td class="col-value">JetBrains Mono 12px, decimal comma, above the finger</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- Foundations -->
+    <section id="cat-foundations" class="cl-category-panel">
+      <h2 class="cl-cat-title">Foundations</h2>
+
+      <div id="colors" class="cl-component-group">
+        <h3>Colors</h3>
+        <p>Warm brown darkness plus six gels, each with exactly one job.</p>
+        <div class="cl-canvas cl-canvas--col">
+          <div style="width: 100%">
+            <div class="ramp-title">Neutral (warm)</div>
+            <div class="ramp">
+              <div><div class="chip-sw" style="background: var(--neutral-50)"></div><div class="chip-cap">50</div></div>
+              <div><div class="chip-sw" style="background: var(--neutral-150)"></div><div class="chip-cap">150</div></div>
+              <div><div class="chip-sw" style="background: var(--neutral-400)"></div><div class="chip-cap">400</div></div>
+              <div><div class="chip-sw" style="background: var(--neutral-500)"></div><div class="chip-cap">500</div></div>
+              <div><div class="chip-sw" style="background: var(--neutral-600)"></div><div class="chip-cap">600</div></div>
+              <div><div class="chip-sw" style="background: var(--neutral-700)"></div><div class="chip-cap">700</div></div>
+              <div><div class="chip-sw" style="background: var(--neutral-800)"></div><div class="chip-cap">800</div></div>
+              <div><div class="chip-sw" style="background: var(--neutral-900)"></div><div class="chip-cap">900</div></div>
+              <div><div class="chip-sw" style="background: var(--neutral-950)"></div><div class="chip-cap">950</div></div>
+            </div>
+          </div>
+          <div style="width: 100%">
+            <div class="ramp-title">Amber (accent)</div>
+            <div class="ramp ramp--brand">
+              <div><div class="chip-sw" style="background: var(--brand-50)"></div><div class="chip-cap">50</div></div>
+              <div><div class="chip-sw" style="background: var(--brand-100)"></div><div class="chip-cap">100</div></div>
+              <div><div class="chip-sw" style="background: var(--brand-200)"></div><div class="chip-cap">200</div></div>
+              <div><div class="chip-sw" style="background: var(--brand-300)"></div><div class="chip-cap">300</div></div>
+              <div><div class="chip-sw" style="background: var(--brand-400)"></div><div class="chip-cap">400</div></div>
+              <div><div class="chip-sw" style="background: var(--brand-500)"></div><div class="chip-cap">500</div></div>
+              <div><div class="chip-sw" style="background: var(--brand-600)"></div><div class="chip-cap">600</div></div>
+              <div><div class="chip-sw" style="background: var(--brand-700)"></div><div class="chip-cap">700</div></div>
+              <div><div class="chip-sw" style="background: var(--brand-800)"></div><div class="chip-cap">800</div></div>
+              <div><div class="chip-sw" style="background: var(--brand-900)"></div><div class="chip-cap">900</div></div>
+              <div><div class="chip-sw" style="background: var(--brand-950)"></div><div class="chip-cap">950</div></div>
+            </div>
+          </div>
+          <div style="width: 100%">
+            <div class="ramp-title">Semantic (current mode)</div>
+            <div class="sem-grid">
+              <div><div class="sem-sw" style="background: var(--background)"></div><div class="chip-cap">background</div></div>
+              <div><div class="sem-sw" style="background: var(--surface1)"></div><div class="chip-cap">surface1</div></div>
+              <div><div class="sem-sw" style="background: var(--surface2)"></div><div class="chip-cap">surface2</div></div>
+              <div><div class="sem-sw" style="background: var(--surface3)"></div><div class="chip-cap">surface3</div></div>
+              <div><div class="sem-sw" style="background: var(--border)"></div><div class="chip-cap">border</div></div>
+              <div><div class="sem-sw" style="background: var(--border-visible)"></div><div class="chip-cap">border-visible</div></div>
+              <div><div class="sem-sw" style="background: var(--text1)"></div><div class="chip-cap">text1</div></div>
+              <div><div class="sem-sw" style="background: var(--text2)"></div><div class="chip-cap">text2</div></div>
+              <div><div class="sem-sw" style="background: var(--text3)"></div><div class="chip-cap">text3</div></div>
+              <div><div class="sem-sw" style="background: var(--text4)"></div><div class="chip-cap">text4</div></div>
+              <div><div class="sem-sw" style="background: var(--accent)"></div><div class="chip-cap">accent (amber)</div></div>
+              <div><div class="sem-sw" style="background: var(--accent-subtle)"></div><div class="chip-cap">accent-subtle</div></div>
+              <div><div class="sem-sw" style="background: var(--projector)"></div><div class="chip-cap">projector / success</div></div>
+              <div><div class="sem-sw" style="background: var(--live)"></div><div class="chip-cap">live (magenta)</div></div>
+              <div><div class="sem-sw" style="background: var(--mapping)"></div><div class="chip-cap">mapping (steel)</div></div>
+              <div><div class="sem-sw" style="background: var(--warning)"></div><div class="chip-cap">warning</div></div>
+              <div><div class="sem-sw" style="background: var(--error)"></div><div class="chip-cap">error</div></div>
+              <div><div class="sem-sw" style="background: var(--live-bg)"></div><div class="chip-cap">live-bg</div></div>
+            </div>
+          </div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Token</th><th>Primitive</th><th>Hex (dark)</th><th>Role</th></tr>
+          <tr><td><code>--background</code></td><td>neutral.950</td><td class="col-value">#120d0a</td><td>The booth</td></tr>
+          <tr><td><code>--surface1</code></td><td>neutral.900</td><td class="col-value">#1b1511</td><td>Cards, sheets, tab bar</td></tr>
+          <tr><td><code>--surface2</code></td><td>neutral.850</td><td class="col-value">#231b16</td><td>Nested groups</td></tr>
+          <tr><td><code>--surface3</code></td><td>neutral.800</td><td class="col-value">#2b221c</td><td>Inputs, tracks</td></tr>
+          <tr><td><code>--text1</code></td><td>neutral.50</td><td class="col-value">#f4ede4</td><td>Primary text</td></tr>
+          <tr><td><code>--accent</code></td><td>brand.500</td><td class="col-value">#ffb000</td><td>Playback, primary, selection</td></tr>
+          <tr><td><code>--projector</code></td><td>cyan.500</td><td class="col-value">#2bd4c4</td><td>Projector, connection, success</td></tr>
+          <tr><td><code>--live</code></td><td>magenta.500</td><td class="col-value">#ff3b6b</td><td>Live state</td></tr>
+          <tr><td><code>--mapping</code></td><td>steel.500</td><td class="col-value">#4a7dff</td><td>Mapping, editing</td></tr>
+          <tr><td><code>--warning</code> / <code>--error</code></td><td>orange.500 / red.500</td><td class="col-value">#ff8a1f / #ff5a4a</td><td>Caution / failure</td></tr>
+        </table>
+      </div>
+
+      <div id="typography" class="cl-component-group">
+        <h3>Typography</h3>
+        <p>One variable family, two widths. Condensed Archivo for numbers and titles, normal width for reading, JetBrains Mono for coordinates only.</p>
+        <div class="cl-canvas cl-canvas--col" style="gap: 0">
+          <div class="type-row"><span class="cl-variant-label">--display 56</span><span class="t-display">G-07</span></div>
+          <div class="type-row"><span class="cl-variant-label">--heading 32</span><span class="t-heading">Muestrario</span></div>
+          <div class="type-row"><span class="cl-variant-label">--subheading 20</span><span class="t-subheading">Mapeo de gabinetes</span></div>
+          <div class="type-row"><span class="cl-variant-label">--body 16</span><span class="t-body">Toca una gelatina para ponerla en los gabinetes.</span></div>
+          <div class="type-row"><span class="cl-variant-label">--body-sm 14</span><span class="t-body-sm">Reacciona a la música de la cocina.</span></div>
+          <div class="type-row"><span class="cl-variant-label">--caption 13</span><span class="t-caption" style="color: var(--text3)">Desde las 23:12</span></div>
+          <div class="type-row"><span class="cl-variant-label">--label 12</span><span class="t-label" style="color: var(--text2)">HY320 conectado</span></div>
+          <div class="type-row"><span class="cl-variant-label">mono 12</span><span class="t-mono" style="color: var(--mapping)">x 0,124  y 0,081</span></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Token</th><th>Font</th><th>Size / LH</th><th>Weight / width</th></tr>
+          <tr><td><code>--display</code></td><td>Archivo</td><td class="col-value">56px / 0.92, -0.01em</td><td>800 / 62%</td></tr>
+          <tr><td><code>--heading</code></td><td>Archivo</td><td class="col-value">32px / 1.0</td><td>800 / 68%</td></tr>
+          <tr><td><code>--subheading</code></td><td>Archivo</td><td class="col-value">20px / 1.15</td><td>700 / 75%</td></tr>
+          <tr><td><code>--body</code></td><td>Archivo</td><td class="col-value">16px / 1.45</td><td>400 / 100%</td></tr>
+          <tr><td><code>--body-sm</code></td><td>Archivo</td><td class="col-value">14px / 1.4</td><td>400 / 100%</td></tr>
+          <tr><td><code>--caption</code></td><td>Archivo</td><td class="col-value">13px / 1.35</td><td>500 / 100%</td></tr>
+          <tr><td><code>--label</code></td><td>Archivo</td><td class="col-value">12px / 1.2, no tracking</td><td>600 / 100%</td></tr>
+          <tr><td>mono</td><td>JetBrains Mono</td><td class="col-value">12px</td><td>500</td></tr>
+        </table>
+      </div>
+
+      <div id="radii" class="cl-component-group">
+        <h3>Radii</h3>
+        <p>Cut film is tighter than soft controls. Strips and cards at 10, thumb controls at 14, sheets at 22.</p>
+        <div class="cl-canvas">
+          <div class="cl-variant"><span class="cl-variant-label">element 6</span><div class="radius-box" style="border-radius: var(--radius-element)"></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">component 10</span><div class="radius-box" style="border-radius: var(--radius-component)"></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">control 14</span><div class="radius-box" style="border-radius: var(--radius-control)"></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">container 22</span><div class="radius-box" style="border-radius: var(--radius-container)"></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">pill 999</span><div class="radius-box" style="border-radius: var(--radius-pill); height: 44px"></div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Token</th><th>Value</th><th>Use</th></tr>
+          <tr><td><code>--radius-element</code></td><td class="col-value">6px</td><td>Checkbox, tooltip, badge, mini swatch</td></tr>
+          <tr><td><code>--radius-component</code></td><td class="col-value">10px</td><td>Gel strip, cards, list groups</td></tr>
+          <tr><td><code>--radius-control</code></td><td class="col-value">14px</td><td>Buttons, inputs, segmented</td></tr>
+          <tr><td><code>--radius-container</code></td><td class="col-value">22px</td><td>Bottom sheets, modals</td></tr>
+          <tr><td><code>--radius-pill</code></td><td class="col-value">999px</td><td>Status pills, switches</td></tr>
+        </table>
+      </div>
+
+      <div id="elevation" class="cl-component-group">
+        <h3>Elevation</h3>
+        <p>Flat. Depth is a surface step and a border. Only things floating over the booth cast shadows.</p>
+        <div class="cl-canvas cl-canvas--bg">
+          <div class="cl-variant"><span class="cl-variant-label">Level 1: card</span><div class="elev-card">surface1 + border, no shadow</div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Level 2: popover</span><div class="elev-card" style="box-shadow: var(--shadow-2); border-color: var(--border-visible)">shadow-2</div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Level 3: sheet</span><div class="elev-card" style="box-shadow: var(--shadow-3); border-radius: var(--radius-container)">shadow-3</div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Level</th><th>Value (dark)</th><th>Use</th></tr>
+          <tr><td>1</td><td class="col-value">none</td><td>Cards, strips</td></tr>
+          <tr><td>2</td><td class="col-value">0 8px 24px rgba(6, 4, 3, 0.6)</td><td>Popovers, menus, toasts</td></tr>
+          <tr><td>3</td><td class="col-value">0 -16px 48px rgba(6, 4, 3, 0.75)</td><td>Bottom sheets, modals</td></tr>
+        </table>
+      </div>
+
+      <div id="spacing" class="cl-component-group">
+        <h3>Spacing</h3>
+        <p>4px base. Product screens stop at 40; marketing may use 64 and 96.</p>
+        <div class="cl-canvas cl-canvas--col" style="gap: var(--space-sm)">
+          <div class="space-row"><code>--space-2xs</code><span>4</span><div class="space-bar" style="width: 4px"></div></div>
+          <div class="space-row"><code>--space-xs</code><span>8</span><div class="space-bar" style="width: 8px"></div></div>
+          <div class="space-row"><code>--space-sm</code><span>12</span><div class="space-bar" style="width: 12px"></div></div>
+          <div class="space-row"><code>--space-md</code><span>16</span><div class="space-bar" style="width: 16px"></div></div>
+          <div class="space-row"><code>--space-gutter</code><span>20</span><div class="space-bar" style="width: 20px"></div></div>
+          <div class="space-row"><code>--space-lg</code><span>24</span><div class="space-bar" style="width: 24px"></div></div>
+          <div class="space-row"><code>--space-xl</code><span>32</span><div class="space-bar" style="width: 32px"></div></div>
+          <div class="space-row"><code>--space-2xl</code><span>40</span><div class="space-bar" style="width: 40px"></div></div>
+          <div class="space-row"><code>--space-3xl</code><span>64</span><div class="space-bar" style="width: 64px"></div></div>
+          <div class="space-row"><code>--space-4xl</code><span>96</span><div class="space-bar" style="width: 96px"></div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Token</th><th>Value</th><th>Use</th></tr>
+          <tr><td><code>--space-xs</code></td><td class="col-value">8px</td><td>Between strips and pills</td></tr>
+          <tr><td><code>--space-md</code></td><td class="col-value">16px</td><td>Card padding</td></tr>
+          <tr><td><code>--space-gutter</code></td><td class="col-value">20px</td><td>Phone side margin</td></tr>
+          <tr><td><code>--space-lg</code></td><td class="col-value">24px</td><td>Between sections on a screen</td></tr>
+        </table>
+      </div>
+
+      <div id="iconography" class="cl-component-group">
+        <h3>Iconography</h3>
+        <p>Phosphor bold as a best-match fallback: a 2px rounded stroke that survives a dark kitchen.</p>
+        <div class="cl-canvas">
+          <div class="icon-grid">
+            <div class="icon-cell"><i class="ph-bold ph-play" style="font-size: 24px"></i>play</div>
+            <div class="icon-cell"><i class="ph-bold ph-pause" style="font-size: 24px"></i>pause</div>
+            <div class="icon-cell"><i class="ph-bold ph-projector-screen" style="font-size: 24px"></i>projector-screen</div>
+            <div class="icon-cell"><i class="ph-bold ph-crosshair" style="font-size: 24px"></i>crosshair</div>
+            <div class="icon-cell"><i class="ph-bold ph-squares-four" style="font-size: 24px"></i>squares-four</div>
+            <div class="icon-cell"><i class="ph-bold ph-gear-six" style="font-size: 24px"></i>gear-six</div>
+            <div class="icon-cell"><i class="ph-bold ph-heart" style="font-size: 20px"></i>heart 20</div>
+            <div class="icon-cell"><i class="ph-bold ph-timer" style="font-size: 20px"></i>timer 20</div>
+            <div class="icon-cell"><i class="ph-bold ph-music-notes" style="font-size: 20px"></i>music-notes 20</div>
+            <div class="icon-cell"><i class="ph-bold ph-plugs" style="font-size: 16px"></i>plugs 16</div>
+            <div class="icon-cell"><i class="ph-bold ph-thermometer-simple" style="font-size: 16px"></i>thermometer 16</div>
+            <div class="icon-cell"><i class="ph-bold ph-moon" style="font-size: 16px"></i>moon 16</div>
+          </div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Kit</td><td class="col-value">Phosphor, weight bold (fallback, never mixed)</td></tr>
+          <tr><td>CDN</td><td class="col-value"><code>https://unpkg.com/@phosphor-icons/web@2/src/bold/style.css</code></td></tr>
+          <tr><td>Sizes</td><td class="col-value">16 inline, 20 buttons, 24 navigation</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- Actions -->
+    <section id="cat-actions" class="cl-category-panel">
+      <h2 class="cl-cat-title">Actions</h2>
+
+      <div id="button" class="cl-component-group">
+        <h3>Button</h3>
+        <p>One amber primary per screen, in the thumb zone. Job variants use a tinted fill with an edge, never a gradient.</p>
+        <div class="cl-canvas cl-canvas--col">
+          <div class="cl-row">
+            <div class="cl-variant"><span class="cl-variant-label">Primary</span><button class="btn btn--primary"><i class="ph-bold ph-play"></i>Proyectar</button></div>
+            <div class="cl-variant"><span class="cl-variant-label">Secondary</span><button class="btn btn--secondary">Vista previa</button></div>
+            <div class="cl-variant"><span class="cl-variant-label">Ghost</span><button class="btn btn--ghost">Cancelar</button></div>
+            <div class="cl-variant"><span class="cl-variant-label">Destructive</span><button class="btn btn--destructive"><i class="ph-bold ph-trash"></i>Borrar mapeo</button></div>
+          </div>
+          <div class="cl-row">
+            <div class="cl-variant"><span class="cl-variant-label">Mapping</span><button class="btn btn--mapping"><i class="ph-bold ph-crosshair"></i>Mapear</button></div>
+            <div class="cl-variant"><span class="cl-variant-label">Projector</span><button class="btn btn--projector"><i class="ph-bold ph-projector-screen"></i>Conectar</button></div>
+            <div class="cl-variant"><span class="cl-variant-label">Small 44</span><button class="btn btn--primary btn--sm">Pausar</button></div>
+            <div class="cl-variant"><span class="cl-variant-label">Large 60</span><button class="btn btn--primary btn--lg">Proyectar</button></div>
+          </div>
+          <div class="cl-row">
+            <div class="cl-variant"><span class="cl-variant-label">Hover</span><button class="btn btn--primary is-hover">Proyectar</button></div>
+            <div class="cl-variant"><span class="cl-variant-label">Pressed</span><button class="btn btn--primary is-active">Proyectar</button></div>
+            <div class="cl-variant"><span class="cl-variant-label">Focus</span><button class="btn btn--primary is-focus">Proyectar</button></div>
+            <div class="cl-variant"><span class="cl-variant-label">Disabled</span><button class="btn btn--primary is-disabled">Proyectar</button></div>
+            <div class="cl-variant"><span class="cl-variant-label">Loading</span><button class="btn btn--primary"><span class="spin-sm"></span>Conectando</button></div>
+          </div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Primary</td><td class="col-value"><code>var(--accent-fill)</code> #ffb000, text <code>var(--on-accent)</code> #120d0a</td></tr>
+          <tr><td>Heights</td><td class="col-value">44 / 52 / 60px, radius <code>var(--radius-control)</code> 14px</td></tr>
+          <tr><td>Font</td><td class="col-value">Archivo 600, 14 / 16 / 17px</td></tr>
+          <tr><td>Press</td><td class="col-value"><code>var(--accent-press)</code>, one 90ms step, no scale</td></tr>
+          <tr><td>Focus</td><td class="col-value">0 0 0 2px surface, 0 0 0 4px <code>var(--accent)</code></td></tr>
+        </table>
+      </div>
+
+      <div id="icon-button" class="cl-component-group">
+        <h3>Icon Button</h3>
+        <p>Square, same radius as buttons. Never below 44px.</p>
+        <div class="cl-canvas">
+          <div class="cl-variant"><span class="cl-variant-label">Primary sm / md / lg</span><div class="cl-row">
+            <button class="btn btn--primary icon-btn btn--sm" aria-label="Reproducir"><i class="ph-bold ph-play"></i></button>
+            <button class="btn btn--primary icon-btn" aria-label="Reproducir"><i class="ph-bold ph-play"></i></button>
+            <button class="btn btn--primary icon-btn btn--lg" aria-label="Reproducir"><i class="ph-bold ph-play"></i></button></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Secondary</span><div class="cl-row">
+            <button class="btn btn--secondary icon-btn" aria-label="Anterior"><i class="ph-bold ph-skip-back"></i></button>
+            <button class="btn btn--secondary icon-btn is-hover" aria-label="Siguiente"><i class="ph-bold ph-skip-forward"></i></button></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Ghost / focus / disabled</span><div class="cl-row">
+            <button class="btn btn--ghost icon-btn btn--sm" aria-label="Más"><i class="ph-bold ph-dots-three"></i></button>
+            <button class="btn btn--ghost icon-btn btn--sm is-focus" aria-label="Cerrar"><i class="ph-bold ph-x"></i></button>
+            <button class="btn btn--ghost icon-btn btn--sm is-disabled" aria-label="Volver"><i class="ph-bold ph-caret-left"></i></button></div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Size</td><td class="col-value">44 / 52 / 60px square</td></tr>
+          <tr><td>Icon</td><td class="col-value">18 / 20 / 20px Phosphor bold</td></tr>
+        </table>
+      </div>
+
+      <div id="toggle-button" class="cl-component-group">
+        <h3>Toggle Button</h3>
+        <p>On reads as selected: amber edge plus amber-subtle fill.</p>
+        <div class="cl-canvas">
+          <div class="cl-variant"><span class="cl-variant-label">Off</span><button class="toggle-btn"><i class="ph-bold ph-heart"></i>Favorita</button></div>
+          <div class="cl-variant"><span class="cl-variant-label">On</span><button class="toggle-btn is-on"><i class="ph-bold ph-heart"></i>Favorita</button></div>
+          <div class="cl-variant"><span class="cl-variant-label">Hover</span><button class="toggle-btn is-hover"><i class="ph-bold ph-music-notes"></i>Música</button></div>
+          <div class="cl-variant"><span class="cl-variant-label">Focus</span><button class="toggle-btn is-on is-focus"><i class="ph-bold ph-music-notes"></i>Música</button></div>
+          <div class="cl-variant"><span class="cl-variant-label">Disabled</span><button class="toggle-btn is-disabled"><i class="ph-bold ph-shuffle"></i>Aleatorio</button></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Off</td><td class="col-value"><code>var(--surface2)</code>, 1px <code>var(--border-visible)</code>, <code>var(--text2)</code></td></tr>
+          <tr><td>On</td><td class="col-value"><code>var(--accent-subtle)</code>, 1px <code>var(--accent)</code>, <code>var(--accent)</code></td></tr>
+        </table>
+      </div>
+
+      <div id="segmented-control" class="cl-component-group">
+        <h3>Segmented Control</h3>
+        <p>Filters for the Muestrario. The selected segment is never a white pill.</p>
+        <div class="cl-canvas cl-canvas--col">
+          <div class="cl-variant"><span class="cl-variant-label">Default + selected</span>
+            <div class="seg"><button class="seg-item is-selected">Todas</button><button class="seg-item">Favoritas</button><button class="seg-item">Calmas</button><button class="seg-item">Intensas</button></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Hover + disabled segment</span>
+            <div class="seg"><button class="seg-item">Todas</button><button class="seg-item is-selected">Favoritas</button><button class="seg-item is-hover">Calmas</button><button class="seg-item is-disabled">Intensas</button></div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Track</td><td class="col-value"><code>var(--surface2)</code>, 4px padding, radius 14px</td></tr>
+          <tr><td>Segment</td><td class="col-value">36px tall inside a 44px control, radius 10px</td></tr>
+          <tr><td>Selected</td><td class="col-value"><code>var(--accent-subtle)</code> + 1px <code>var(--accent)</code></td></tr>
+        </table>
+      </div>
+
+      <div id="dropdown-menu" class="cl-component-group">
+        <h3>Dropdown Menu</h3>
+        <p>Long-press menu on a gel strip. On phone prefer a bottom sheet with the same rows.</p>
+        <div class="cl-canvas">
+          <div class="menu">
+            <button class="menu-item"><i class="ph-bold ph-play"></i>Proyectar ahora</button>
+            <button class="menu-item is-hover"><i class="ph-bold ph-eye"></i>Vista previa</button>
+            <button class="menu-item is-checked"><i class="ph-bold ph-heart"></i>Favorita<i class="ph-bold ph-check menu-check"></i></button>
+            <div class="menu-sep"></div>
+            <button class="menu-item"><i class="ph-bold ph-timer"></i>Programar<span class="menu-trail">23:30</span></button>
+            <button class="menu-item is-disabled"><i class="ph-bold ph-download-simple"></i>Guardar sin conexión</button>
+            <div class="menu-sep"></div>
+            <button class="menu-item is-danger"><i class="ph-bold ph-eye-slash"></i>Ocultar del muestrario</button>
+          </div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Container</td><td class="col-value"><code>var(--surface1)</code>, 1px <code>var(--border-visible)</code>, radius 10px, <code>var(--shadow-2)</code></td></tr>
+          <tr><td>Item</td><td class="col-value">44px, radius 6px, hover <code>var(--surface2)</code></td></tr>
+          <tr><td>Checked</td><td class="col-value"><code>var(--accent-subtle)</code> row + amber check</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- Inputs -->
+    <section id="cat-inputs" class="cl-category-panel">
+      <h2 class="cl-cat-title">Inputs</h2>
+
+      <div id="text-input" class="cl-component-group">
+        <h3>Text Input</h3>
+        <p>Wells in surface3. Focus turns the edge amber.</p>
+        <div class="cl-canvas">
+          <div class="field"><span class="field-label">Nombre del mueble</span><div class="input"><span class="input-placeholder">Ej. Alacena izquierda</span></div></div>
+          <div class="field"><span class="field-label">Hover</span><div class="input is-hover"><span class="input-placeholder">Ej. Alacena izquierda</span></div></div>
+          <div class="field"><span class="field-label">Focus</span><div class="input is-focused">Alacena izq</div></div>
+          <div class="field"><span class="field-label">Con icono y borrar</span><div class="input"><i class="ph-bold ph-magnifying-glass"></i>Mar<i class="ph-bold ph-x-circle input-clear"></i></div></div>
+          <div class="field"><span class="field-label">Error</span><div class="input is-error">HY-32</div><span class="field-help is-error">El nombre del proyector no coincide</span></div>
+          <div class="field"><span class="field-label">Correcto</span><div class="input is-success">HY320</div><span class="field-help is-success">Proyector encontrado</span></div>
+          <div class="field"><span class="field-label">Solo lectura</span><div class="input is-readonly">1280x720</div></div>
+          <div class="field is-disabled"><span class="field-label">Deshabilitado</span><div class="input">Sin proyector</div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Height / radius</td><td class="col-value">48px / 14px</td></tr>
+          <tr><td>Fill / edge</td><td class="col-value"><code>var(--surface3)</code> / 1px <code>var(--border-visible)</code></td></tr>
+          <tr><td>Focus</td><td class="col-value">1px <code>var(--accent)</code> + 0 0 0 3px <code>var(--accent-subtle)</code></td></tr>
+          <tr><td>Label</td><td class="col-value">12px 600 <code>var(--text2)</code>, sentence case, 8px above</td></tr>
+        </table>
+      </div>
+
+      <div id="textarea" class="cl-component-group">
+        <h3>Textarea</h3>
+        <p>Rare: notes for a saved mapping.</p>
+        <div class="cl-canvas">
+          <div class="field"><span class="field-label">Nota</span><div class="input textarea"><span class="input-placeholder">Qué puertas cubre este mapeo</span></div><span class="count">0 / 120</span></div>
+          <div class="field"><span class="field-label">Focus</span><div class="input textarea is-focused">Dos puertas de arriba, sin el extractor.</div><span class="count">40 / 120</span></div>
+          <div class="field"><span class="field-label">Error</span><div class="input textarea is-error">Nota demasiado larga para guardarse con el mapeo de la cocina.</div><span class="field-help is-error">Máximo 120 caracteres</span></div>
+          <div class="field is-disabled"><span class="field-label">Deshabilitado</span><div class="input textarea">Sin mapeo guardado</div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Min height</td><td class="col-value">100px, auto-grow</td></tr>
+          <tr><td>Padding</td><td class="col-value">12px 16px</td></tr>
+        </table>
+      </div>
+
+      <div id="select" class="cl-component-group">
+        <h3>Select</h3>
+        <p>Trigger in the input well. On phone it opens a bottom sheet.</p>
+        <div class="cl-canvas">
+          <div class="field"><span class="field-label">Apagado automático</span><div class="input select">45 minutos<i class="ph-bold ph-caret-down select-chevron"></i></div></div>
+          <div class="field"><span class="field-label">Hover</span><div class="input select is-hover">45 minutos<i class="ph-bold ph-caret-down select-chevron"></i></div></div>
+          <div class="field"><span class="field-label">Abierto</span><div class="input select is-open">45 minutos<i class="ph-bold ph-caret-down select-chevron"></i></div>
+            <div class="menu" style="width: 260px"><button class="menu-item">15 minutos</button><button class="menu-item is-checked">45 minutos<i class="ph-bold ph-check menu-check"></i></button><button class="menu-item">Hasta el amanecer</button></div></div>
+          <div class="field"><span class="field-label">Error</span><div class="input select is-error"><span class="input-placeholder">Elige una entrada</span><i class="ph-bold ph-caret-down select-chevron"></i></div><span class="field-help is-error">Elige HDMI o inalámbrico</span></div>
+          <div class="field is-disabled"><span class="field-label">Deshabilitado</span><div class="input select">HDMI<i class="ph-bold ph-caret-down select-chevron"></i></div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Chevron</td><td class="col-value">Phosphor bold caret-down 16px <code>var(--text3)</code>, rotates 180deg open</td></tr>
+          <tr><td>Open</td><td class="col-value">1px <code>var(--accent)</code> edge</td></tr>
+        </table>
+      </div>
+
+      <div id="checkbox" class="cl-component-group">
+        <h3>Checkbox</h3>
+        <p>Amber fill with a dark mark. 44px row is the hit area.</p>
+        <div class="cl-canvas">
+          <div class="cl-variant"><span class="cl-variant-label">States</span>
+            <label class="check"><span class="box"></span>Sin marcar</label>
+            <label class="check"><span class="box is-checked"></span>Marcada</label>
+            <label class="check"><span class="box is-indeterminate"></span>Algunas</label></div>
+          <div class="cl-variant"><span class="cl-variant-label">Interaction</span>
+            <label class="check"><span class="box is-hover"></span>Hover</label>
+            <label class="check"><span class="box is-checked is-focus"></span>Focus</label>
+            <label class="check is-disabled"><span class="box is-checked"></span>Deshabilitada</label></div>
+          <div class="cl-variant"><span class="cl-variant-label">Group: puertas</span>
+            <label class="check"><span class="box is-checked"></span>Alacena izquierda</label>
+            <label class="check"><span class="box is-checked"></span>Alacena derecha</label>
+            <label class="check"><span class="box"></span>Extractor</label></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Box</td><td class="col-value">22px, radius 6px, 1.5px <code>var(--border-visible)</code></td></tr>
+          <tr><td>Checked</td><td class="col-value"><code>var(--accent-fill)</code> + 2px <code>var(--on-accent)</code> CSS checkmark</td></tr>
+        </table>
+      </div>
+
+      <div id="radio-group" class="cl-component-group">
+        <h3>Radio Group</h3>
+        <p>Projector input source.</p>
+        <div class="cl-canvas">
+          <div class="cl-variant"><span class="cl-variant-label">Vertical</span>
+            <label class="check"><span class="radio is-selected"></span>HDMI por cable</label>
+            <label class="check"><span class="radio"></span>Pantalla inalámbrica</label>
+            <label class="check"><span class="radio is-hover"></span>Hover</label>
+            <label class="check"><span class="radio is-selected is-focus"></span>Focus</label>
+            <label class="check is-disabled"><span class="radio"></span>USB (no disponible)</label></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Ring</td><td class="col-value">22px, 1.5px <code>var(--border-visible)</code>; selected <code>var(--accent)</code></td></tr>
+          <tr><td>Dot</td><td class="col-value">10px <code>var(--accent)</code></td></tr>
+        </table>
+      </div>
+
+      <div id="switch" class="cl-component-group">
+        <h3>Switch</h3>
+        <p>On is an amber thumb in an amber-edged track. Never a white thumb on a bright track.</p>
+        <div class="cl-canvas cl-canvas--col" style="gap: 0">
+          <div class="switch-row"><span>Apagado</span><span class="switch"></span></div>
+          <div class="switch-row"><span>Encendido</span><span class="switch is-on"></span></div>
+          <div class="switch-row"><span>Hover</span><span class="switch is-hover"></span></div>
+          <div class="switch-row"><span>Focus</span><span class="switch is-on is-focus"></span></div>
+          <div class="switch-row is-disabled"><span>Deshabilitado apagado</span><span class="switch"></span></div>
+          <div class="switch-row is-disabled"><span>Deshabilitado encendido</span><span class="switch is-on"></span></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Track</td><td class="col-value">52 x 32px pill; off <code>var(--surface3)</code>, on <code>var(--accent-subtle)</code> + 1px <code>var(--accent)</code></td></tr>
+          <tr><td>Thumb</td><td class="col-value">24px, 4px offset; off <code>var(--text3)</code>, on <code>var(--accent)</code></td></tr>
+          <tr><td>Motion</td><td class="col-value">90ms steps(3, end)</td></tr>
+        </table>
+      </div>
+
+      <div id="slider" class="cl-component-group">
+        <h3>Slider</h3>
+        <p>Intensity, speed, brightness. The whole 44px row is the hit area. Steel fill inside the mapping editor.</p>
+        <div class="cl-canvas">
+          <div class="slider"><div class="slider-head"><span>Intensidad</span><strong>80 %</strong></div><div class="track"><div class="track-fill" style="width: 80%"></div><div class="thumb" style="left: 80%"></div></div></div>
+          <div class="slider"><div class="slider-head"><span>Hover</span><strong>35 %</strong></div><div class="track"><div class="track-fill" style="width: 35%"></div><div class="thumb is-hover" style="left: 35%"></div></div></div>
+          <div class="slider"><div class="slider-head"><span>Arrastrando</span><strong class="is-dragging">62 %</strong></div><div class="track"><div class="track-fill" style="width: 62%"></div><div class="thumb is-active" style="left: 62%"></div></div></div>
+          <div class="slider"><div class="slider-head"><span>Focus</span><strong>50 %</strong></div><div class="track"><div class="track-fill" style="width: 50%"></div><div class="thumb is-focus" style="left: 50%"></div></div></div>
+          <div class="slider"><div class="slider-head"><span>Rango de mapeo</span><strong>12 a 88 %</strong></div><div class="track"><div class="track-fill track-fill--mapping" style="left: 12%; width: 76%"></div><div class="thumb" style="left: 12%"></div><div class="thumb" style="left: 88%"></div></div></div>
+          <div class="slider is-disabled"><div class="slider-head"><span>Deshabilitado</span><strong>20 %</strong></div><div class="track"><div class="track-fill" style="width: 20%"></div><div class="thumb" style="left: 20%"></div></div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Track</td><td class="col-value">6px pill, <code>var(--surface3)</code>; fill <code>var(--accent)</code></td></tr>
+          <tr><td>Thumb</td><td class="col-value">24px <code>var(--text1)</code>, 2px surface ring; 28px while dragging</td></tr>
+          <tr><td>Value</td><td class="col-value">Archivo 600, tabular-nums, turns amber while dragging</td></tr>
+        </table>
+      </div>
+
+      <div id="date-picker" class="cl-component-group">
+        <h3>Date Picker</h3>
+        <p>Schedule nights for a visual. Selected days take the amber edge, ranges a surface step.</p>
+        <div class="cl-canvas">
+          <div class="cal">
+            <div class="cal-head"><button class="btn btn--ghost icon-btn btn--sm" aria-label="Mes anterior"><i class="ph-bold ph-caret-left"></i></button><span class="cal-title">Diciembre 2026</span><button class="btn btn--ghost icon-btn btn--sm" aria-label="Mes siguiente"><i class="ph-bold ph-caret-right"></i></button></div>
+            <div class="cal-grid">
+              <span class="cal-dow">L</span><span class="cal-dow">M</span><span class="cal-dow">M</span><span class="cal-dow">J</span><span class="cal-dow">V</span><span class="cal-dow">S</span><span class="cal-dow">D</span>
+              <span class="cal-day is-muted">30</span><span class="cal-day">1</span><span class="cal-day">2</span><span class="cal-day">3</span><span class="cal-day">4</span><span class="cal-day">5</span><span class="cal-day">6</span>
+              <span class="cal-day">7</span><span class="cal-day">8</span><span class="cal-day">9</span><span class="cal-day">10</span><span class="cal-day">11</span><span class="cal-day">12</span><span class="cal-day">13</span>
+              <span class="cal-day">14</span><span class="cal-day">15</span><span class="cal-day">16</span><span class="cal-day">17</span><span class="cal-day is-today">18</span><span class="cal-day">19</span><span class="cal-day">20</span>
+              <span class="cal-day">21</span><span class="cal-day">22</span><span class="cal-day">23</span><span class="cal-day is-selected">24</span><span class="cal-day is-range">25</span><span class="cal-day is-range">26</span><span class="cal-day is-selected">27</span>
+              <span class="cal-day">28</span><span class="cal-day">29</span><span class="cal-day">30</span><span class="cal-day">31</span><span class="cal-day is-muted">1</span><span class="cal-day is-muted">2</span><span class="cal-day is-muted">3</span>
+            </div>
+          </div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Day cell</td><td class="col-value">38px, radius 6px, tabular-nums</td></tr>
+          <tr><td>Today / selected / range</td><td class="col-value">1px <code>var(--border-visible)</code> / amber edge + subtle fill / <code>var(--surface2)</code></td></tr>
+        </table>
+      </div>
+
+      <div id="combobox" class="cl-component-group">
+        <h3>Combobox</h3>
+        <p>Search the Muestrario by name or number. Results show the mini swatch and the catalog number.</p>
+        <div class="cl-canvas">
+          <div class="field"><span class="field-label">Filtrando</span><div class="input is-focused"><i class="ph-bold ph-magnifying-glass"></i>mar</div>
+            <div class="combo-list">
+              <div class="combo-item is-hover" style="--gel: var(--g03)"><span class="mini-gel"></span><span class="mini-num">G-03</span><span><mark>Mar</mark> de Luz</span></div>
+              <div class="combo-item" style="--gel: var(--g12)"><span class="mini-gel"></span><span class="mini-num">G-12</span><span><mark>Mar</mark> Luminoso</span></div>
+            </div></div>
+          <div class="field"><span class="field-label">Sin resultados</span><div class="input is-focused"><i class="ph-bold ph-magnifying-glass"></i>volcán</div>
+            <div class="combo-list"><div class="combo-empty">Ninguna gelatina se llama así. Prueba con un número, como G-02.</div></div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Match</td><td class="col-value">Matched letters in <code>var(--accent)</code> 700, no background highlight</td></tr>
+          <tr><td>Row</td><td class="col-value">44px: 20 x 32 mini swatch, condensed number, name</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- Data display -->
+    <section id="cat-data-display" class="cl-category-panel">
+      <h2 class="cl-cat-title">Data Display</h2>
+
+      <div id="card" class="cl-component-group">
+        <h3>Card</h3>
+        <p>Flat bench surfaces. A featured card carries the playing visual's tint as a left edge, never as a fill.</p>
+        <div class="cl-canvas cl-canvas--bg">
+          <div class="cl-variant"><span class="cl-variant-label">Default</span><div class="card"><span class="card-title">Mapeo de la cocina</span><span class="card-desc">Dos puertas de arriba, cuatro esquinas.</span><span class="card-meta">Guardado el martes</span></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Featured</span><div class="card card--featured" style="--gel: var(--g07)"><span class="card-title">Espiral Hipnótica</span><span class="card-desc">En los gabinetes desde las 23:12.</span><span class="pill pill--live" style="align-self: flex-start"><span class="dot"></span>En vivo</span></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">With media</span><div class="card card--image" style="--gel: var(--g12)"><div class="card-media"></div><div class="card-pad"><span class="card-title">Mar Luminoso</span><span class="card-meta">G-12</span></div></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Hover</span><div class="card is-hover"><span class="card-title">Ajustes del HY320</span><span class="card-desc">Brillo, entrada y apagado.</span></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Focus</span><div class="card is-focus"><span class="card-title">Programación</span><span class="card-desc">24 al 27 de diciembre.</span></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Selected</span><div class="card is-selected"><span class="card-title">Mapeo principal</span><span class="card-desc">Se usa al abrir la app.</span></div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Surface</td><td class="col-value"><code>var(--surface1)</code>, 1px <code>var(--border)</code>, radius 10px, padding 16px</td></tr>
+          <tr><td>Featured</td><td class="col-value">4px left edge in the visual tint</td></tr>
+          <tr><td>Selected</td><td class="col-value"><code>var(--accent-subtle)</code> + 1px <code>var(--accent)</code></td></tr>
+        </table>
+      </div>
+
+      <div id="avatar" class="cl-component-group">
+        <h3>Avatar</h3>
+        <p>AMBIENT is single-user. Avatars stand for paired devices, so they are cut squares, not circles.</p>
+        <div class="cl-canvas">
+          <div class="cl-variant"><span class="cl-variant-label">Initials sm / md / lg</span><div class="cl-row"><span class="avatar avatar--sm">HY</span><span class="avatar avatar--md">HY</span><span class="avatar avatar--lg">HY</span></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Icon + status</span><div class="cl-row">
+            <span class="avatar avatar--md"><i class="ph-bold ph-projector-screen"></i><span class="avatar-dot bg-success"></span></span>
+            <span class="avatar avatar--md"><i class="ph-bold ph-device-mobile"></i><span class="avatar-dot bg-warning"></span></span>
+            <span class="avatar avatar--md"><i class="ph-bold ph-speaker-high"></i><span class="avatar-dot bg-muted"></span></span>
+            <span class="avatar avatar--md"><i class="ph-bold ph-television"></i><span class="avatar-dot bg-error"></span></span></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Group</span><div class="avatar-group"><span class="avatar avatar--md">HY</span><span class="avatar avatar--md">TE</span><span class="avatar avatar--md">+2</span></div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Sizes</td><td class="col-value">28 / 40 / 56px, radius 10px</td></tr>
+          <tr><td>Status dot</td><td class="col-value">10px, 2px surface ring; online <code>var(--success)</code>, away <code>var(--warning)</code>, offline <code>var(--text3)</code>, busy <code>var(--error)</code></td></tr>
+        </table>
+      </div>
+
+      <div id="badge" class="cl-component-group">
+        <h3>Badge</h3>
+        <p>Small counts. Square-ish, condensed, never a pill.</p>
+        <div class="cl-canvas">
+          <div class="cl-variant"><span class="cl-variant-label">Variants</span><div class="cl-row"><span class="badge badge--neutral">17</span><span class="badge badge--info">3</span><span class="badge badge--success">2</span><span class="badge badge--warning">1</span><span class="badge badge--error">1</span></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">On an icon</span><span class="badge-anchor"><button class="btn btn--secondary icon-btn" aria-label="Avisos"><i class="ph-bold ph-bell"></i></button><span class="badge badge--error">2</span></span></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Box</td><td class="col-value">20px tall, min 20px wide, padding 0 6px, radius 6px</td></tr>
+          <tr><td>Font</td><td class="col-value">Archivo 700 13px, line-height 1</td></tr>
+        </table>
+      </div>
+
+      <div id="tag" class="cl-component-group">
+        <h3>Tag</h3>
+        <p>Filter chips and gel tags. Selected = amber edge and subtle fill.</p>
+        <div class="cl-canvas">
+          <div class="cl-variant"><span class="cl-variant-label">Neutral / selected / hover</span><div class="cl-row"><span class="tag">Calmas</span><span class="tag is-selected">Para cenar</span><span class="tag is-hover">Fiesta</span></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Gel tag</span><div class="cl-row"><span class="tag tag--gel" style="--gel: var(--g02)">Magma Viva</span><span class="tag tag--gel" style="--gel: var(--g09)">Nube Estelar</span></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Removable / disabled</span><div class="cl-row"><span class="tag">Reacciona a música<i class="ph-bold ph-x"></i></span><span class="tag is-disabled">Lentas</span></div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Box</td><td class="col-value">32px, padding 0 14px, pill, line-height 1</td></tr>
+          <tr><td>Gel tag</td><td class="col-value">8 x 14 swatch + edge in the visual tint at 55%</td></tr>
+        </table>
+      </div>
+
+      <div id="data-table" class="cl-component-group">
+        <h3>Data Table</h3>
+        <p>Session history in Ajustes. Numbers right-aligned in tabular figures.</p>
+        <div class="cl-canvas cl-canvas--bg" style="padding: var(--space-lg)">
+          <table class="table">
+            <thead><tr><th>Gelatina</th><th class="is-sorted">Noche <i class="ph-bold ph-caret-down"></i></th><th class="num">Minutos</th><th>Estado</th></tr></thead>
+            <tbody>
+              <tr><td><span class="cell-gel" style="--gel: var(--g07)"><span class="mini-gel"></span><span class="mini-num">G-07</span>Espiral Hipnótica</span></td><td>Hoy</td><td class="num">35</td><td><span class="pill pill--live"><span class="dot"></span>En vivo</span></td></tr>
+              <tr class="is-hover"><td><span class="cell-gel" style="--gel: var(--g12)"><span class="mini-gel"></span><span class="mini-num">G-12</span>Mar Luminoso</span></td><td>Ayer</td><td class="num">92</td><td><span class="pill pill--neutral">Terminada</span></td></tr>
+              <tr class="is-selected"><td><span class="cell-gel" style="--gel: var(--g10)"><span class="mini-gel"></span><span class="mini-num">G-10</span>Hora Dorada</span></td><td>Domingo</td><td class="num">48</td><td><span class="pill pill--neutral">Terminada</span></td></tr>
+              <tr><td><span class="cell-gel" style="--gel: var(--g04)"><span class="mini-gel"></span><span class="mini-num">G-04</span>Cortinas del Norte</span></td><td>Sábado</td><td class="num">120</td><td><span class="pill pill--neutral">Terminada</span></td></tr>
+              <tr><td><span class="cell-gel" style="--gel: var(--g16)"><span class="mini-gel"></span><span class="mini-num">G-16</span>Lámpara de Lava</span></td><td>Jueves</td><td class="num">7</td><td><span class="pill pill--error">Sin señal</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Header</td><td class="col-value">40px, <code>var(--surface2)</code>, 13px 600, sentence case</td></tr>
+          <tr><td>Row</td><td class="col-value">52px, divider <code>var(--border)</code>, hover <code>var(--surface2)</code></td></tr>
+          <tr><td>Selected</td><td class="col-value"><code>var(--accent-subtle)</code> + 2px amber left edge</td></tr>
+        </table>
+      </div>
+
+      <div id="skeleton" class="cl-component-group">
+        <h3>Skeleton</h3>
+        <p>Static placeholders only. No shimmer: shimmer is motion that does no job.</p>
+        <div class="cl-canvas">
+          <div class="cl-variant" style="width: 240px"><span class="cl-variant-label">Text + heading</span><div class="skel skel-head"></div><div class="skel skel-line"></div><div class="skel skel-line" style="width: 80%"></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Circle</span><div class="skel skel-circle"></div></div>
+          <div class="cl-variant" style="width: 220px"><span class="cl-variant-label">Card</span><div class="skel skel-card"></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Gel slot</span><div class="skel-strip"></div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Fill</td><td class="col-value"><code>var(--surface2)</code>, no animation</td></tr>
+          <tr><td>Gel slot</td><td class="col-value">80 x 156, 1px dashed <code>var(--border-visible)</code></td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- Navigation -->
+    <section id="cat-navigation" class="cl-category-panel">
+      <h2 class="cl-cat-title">Navigation</h2>
+
+      <div id="tabs" class="cl-component-group">
+        <h3>Tabs</h3>
+        <p>Underline tabs for detail sections; the segmented variant lives in Actions.</p>
+        <div class="cl-canvas cl-canvas--col">
+          <div class="tabs-line"><button class="tab-line is-active">Mezcla</button><button class="tab-line is-hover">Color</button><button class="tab-line">Música</button><button class="tab-line is-disabled">Avanzado</button></div>
+          <div class="seg"><button class="seg-item is-selected">Mezcla</button><button class="seg-item">Color</button><button class="seg-item is-focus">Música</button></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Underline</td><td class="col-value">44px tall, 3px <code>var(--accent)</code> bar, active text <code>var(--text1)</code></td></tr>
+          <tr><td>Pill</td><td class="col-value">Segmented control: <code>var(--accent-subtle)</code> + amber edge</td></tr>
+        </table>
+      </div>
+
+      <div id="breadcrumb" class="cl-component-group">
+        <h3>Breadcrumb</h3>
+        <p>Web docs and landing only, never in the phone app.</p>
+        <div class="cl-canvas">
+          <nav class="crumbs"><a class="crumb" href="#">Ayuda</a><i class="ph-bold ph-caret-right crumb-sep"></i><a class="crumb is-hover" href="#">Mapeo</a><i class="ph-bold ph-caret-right crumb-sep"></i><span class="crumb-current">Cuatro esquinas</span></nav>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Link / hover</td><td class="col-value"><code>var(--text2)</code> / <code>var(--text1)</code> with amber underline</td></tr>
+          <tr><td>Separator</td><td class="col-value">caret-right 12px <code>var(--text3)</code>, 8px each side</td></tr>
+        </table>
+      </div>
+
+      <div id="pagination" class="cl-component-group">
+        <h3>Pagination</h3>
+        <p>Session history pages.</p>
+        <div class="cl-canvas">
+          <div class="pager">
+            <button class="page-btn is-disabled" aria-label="Anterior"><i class="ph-bold ph-caret-left"></i></button>
+            <button class="page-btn is-current">1</button><button class="page-btn is-hover">2</button><button class="page-btn">3</button><button class="page-btn">4</button>
+            <button class="page-btn" aria-label="Siguiente"><i class="ph-bold ph-caret-right"></i></button>
+          </div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Button</td><td class="col-value">44px, radius 14px, <code>var(--surface2)</code></td></tr>
+          <tr><td>Current</td><td class="col-value"><code>var(--accent-subtle)</code> + 1px <code>var(--accent)</code></td></tr>
+        </table>
+      </div>
+
+      <div id="nav-menu" class="cl-component-group">
+        <h3>Nav Menu</h3>
+        <p>The phone tab bar. Active tab gets an amber bar on its top edge, not a pill.</p>
+        <div class="cl-canvas cl-canvas--bg">
+          <nav class="tabbar">
+            <a class="tabbar-item is-active" href="#"><i class="ph-bold ph-squares-four"></i>Muestrario</a>
+            <a class="tabbar-item is-hover" href="#"><i class="ph-bold ph-projector-screen"></i>Proyector</a>
+            <a class="tabbar-item" href="#"><i class="ph-bold ph-crosshair"></i>Mapeo</a>
+            <a class="tabbar-item" href="#"><i class="ph-bold ph-gear-six"></i>Ajustes</a>
+          </nav>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Bar</td><td class="col-value">64px + safe area, <code>var(--surface1)</code>, top border <code>var(--border)</code></td></tr>
+          <tr><td>Active</td><td class="col-value">icon + label <code>var(--accent)</code>, 3px top bar</td></tr>
+          <tr><td>Inactive</td><td class="col-value"><code>var(--text3)</code>, 24px icon, 12px 600 label</td></tr>
+        </table>
+      </div>
+
+      <div id="link" class="cl-component-group">
+        <h3>Link</h3>
+        <p>Amber, underlined, 600.</p>
+        <div class="cl-canvas cl-canvas--col">
+          <p class="t-body">Si la imagen se ve torcida, <a class="link" href="#">vuelve a mapear las esquinas</a> desde la pestaña Mapeo.</p>
+          <div class="cl-row">
+            <a class="link is-hover" href="#">Hover</a>
+            <a class="link is-focus" href="#">Focus</a>
+            <a class="link is-visited" href="#">Visitado</a>
+            <a class="link-standalone" href="#">Ver guía del HY320<i class="ph-bold ph-arrow-right"></i></a>
+          </div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Inline</td><td class="col-value"><code>var(--accent)</code>, 1px underline, offset 3px; hover 2px</td></tr>
+          <tr><td>Standalone</td><td class="col-value">44px tall, trailing arrow, no underline</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- Feedback -->
+    <section id="cat-feedback" class="cl-category-panel">
+      <h2 class="cl-cat-title">Feedback</h2>
+
+      <div id="alert" class="cl-component-group">
+        <h3>Alert</h3>
+        <p>Calm, concrete, says what to do next.</p>
+        <div class="cl-canvas cl-canvas--col" style="gap: var(--space-sm)">
+          <div class="alert alert--info"><i class="ph-bold ph-info"></i><div><div class="alert-title">Nueva gelatina en el muestrario</div><div class="alert-desc">G-17 Danzantes Rojos ya está disponible.</div></div></div>
+          <div class="alert alert--success"><i class="ph-bold ph-check-circle"></i><div><div class="alert-title">Mapeo guardado</div><div class="alert-desc">Dos puertas, cuatro esquinas.</div></div><button class="alert-close" aria-label="Cerrar"><i class="ph-bold ph-x"></i></button></div>
+          <div class="alert alert--warning"><i class="ph-bold ph-thermometer-simple"></i><div><div class="alert-title">Lámpara tibia</div><div class="alert-desc">Deja 5 cm libres detrás del HY320.</div></div></div>
+          <div class="alert alert--error"><i class="ph-bold ph-plugs"></i><div><div class="alert-title">Se perdió la señal del HY320</div><div class="alert-desc">Revisa el cable HDMI y vuelve a intentar.</div><button class="btn btn--secondary btn--sm" style="margin-top: var(--space-sm)">Reconectar proyector</button></div></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Box</td><td class="col-value">radius 10px, padding 16px, 1px edge of the status at 40%</td></tr>
+          <tr><td>Fill</td><td class="col-value"><code>--*-bg</code>; info uses <code>var(--accent-subtle)</code></td></tr>
+        </table>
+      </div>
+
+      <div id="toast" class="cl-component-group">
+        <h3>Toast</h3>
+        <p>One at a time, 16px above the tab bar. Appears in one step.</p>
+        <div class="cl-canvas cl-canvas--col" style="gap: var(--space-sm)">
+          <div class="toast"><i class="ph-bold ph-heart c-neutral"></i>Mar Luminoso en favoritas<button class="toast-action">Deshacer</button></div>
+          <div class="toast"><i class="ph-bold ph-check-circle c-success"></i>HY320 conectado</div>
+          <div class="toast"><i class="ph-bold ph-battery-low c-warning"></i>Batería del teléfono al 18 %</div>
+          <div class="toast"><i class="ph-bold ph-warning-circle c-error"></i>No se pudo cargar Túnel Infinito<button class="toast-action">Reintentar</button></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Box</td><td class="col-value"><code>var(--surface3)</code>, radius 14px, padding 12px 16px, <code>var(--shadow-2)</code></td></tr>
+          <tr><td>Timing</td><td class="col-value">3000ms, enters and leaves in a single 90ms step</td></tr>
+        </table>
+      </div>
+
+      <div id="progress" class="cl-component-group">
+        <h3>Progress</h3>
+        <p>Round caps. Indeterminate jumps in steps rather than gliding.</p>
+        <div class="cl-canvas">
+          <div class="progress"><div class="progress-head"><span>Apagado automático</span><span>58 %</span></div><div class="bar"><div class="bar-fill" style="width: 58%"></div></div></div>
+          <div class="progress"><div class="progress-head"><span>Descargando para usar sin conexión</span><span>100 %</span></div><div class="bar"><div class="bar-fill bar-fill--success" style="width: 100%"></div></div></div>
+          <div class="progress"><div class="progress-head"><span>Temperatura de la lámpara</span><span>82 %</span></div><div class="bar"><div class="bar-fill bar-fill--warning" style="width: 82%"></div></div></div>
+          <div class="progress"><div class="progress-head"><span>Señal</span><span>12 %</span></div><div class="bar"><div class="bar-fill bar-fill--error" style="width: 12%"></div></div></div>
+          <div class="progress"><div class="progress-head"><span>Buscando proyector</span></div><div class="bar"><div class="bar-fill bar-fill--indet"></div></div></div>
+          <div class="cl-variant"><span class="cl-variant-label">Ring</span>
+            <svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--surface3)" stroke-width="6"/><circle cx="32" cy="32" r="26" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="163" stroke-dashoffset="68" transform="rotate(-90 32 32)"/></svg></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Bar</td><td class="col-value">6px, pill, track <code>var(--surface3)</code>, fill <code>var(--accent)</code></td></tr>
+          <tr><td>Indeterminate</td><td class="col-value">30% segment, 1200ms steps(6, end)</td></tr>
+        </table>
+      </div>
+
+      <div id="spinner" class="cl-component-group">
+        <h3>Spinner</h3>
+        <p>Ticks like a lighting desk: eight stepped positions per turn.</p>
+        <div class="cl-canvas">
+          <div class="cl-variant"><span class="cl-variant-label">16</span><span class="spinner spinner--sm"></span></div>
+          <div class="cl-variant"><span class="cl-variant-label">24</span><span class="spinner spinner--md"></span></div>
+          <div class="cl-variant"><span class="cl-variant-label">40</span><span class="spinner spinner--lg"></span></div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Stroke</td><td class="col-value">3px, <code>var(--accent)</code> on <code>var(--surface3)</code></td></tr>
+          <tr><td>Motion</td><td class="col-value">900ms steps(8, end); static arc under reduced motion</td></tr>
+        </table>
+      </div>
+
+      <div id="empty-state" class="cl-component-group">
+        <h3>Empty State</h3>
+        <p>An empty gel slot, a short Spanish line, one action.</p>
+        <div class="cl-canvas">
+          <div class="empty">
+            <div class="gel gel--empty"><span class="gel-hole"></span><span class="gel-num">G-00</span><span class="gel-name">Vacío</span></div>
+            <div class="empty-title">Aún no tienes favoritas</div>
+            <div class="empty-desc">Mantén presionada una gelatina y toca Favorita para guardarla aquí.</div>
+            <button class="btn btn--primary"><i class="ph-bold ph-squares-four"></i>Abrir muestrario</button>
+          </div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Headline</td><td class="col-value"><code>--subheading</code>, <code>var(--text2)</code></td></tr>
+          <tr><td>Body</td><td class="col-value"><code>--body</code>, <code>var(--text3)</code>, max 2 lines</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- Overlays -->
+    <section id="cat-overlays" class="cl-category-panel">
+      <h2 class="cl-cat-title">Overlays</h2>
+
+      <div id="modal" class="cl-component-group">
+        <h3>Modal</h3>
+        <p>Solid scrim, no blur. Actions stacked for the thumb. Below: the alert dialog and the default phone bottom sheet.</p>
+        <div class="cl-canvas cl-canvas--bg" style="padding: var(--space-lg)">
+          <div class="overlay-stage">
+            <div class="scrim"></div>
+            <div class="modal">
+              <div class="modal-title">¿Borrar el mapeo?</div>
+              <div class="modal-desc">Tendrás que volver a marcar las cuatro esquinas sobre los gabinetes.</div>
+              <div class="modal-actions"><button class="btn btn--destructive">Borrar mapeo</button><button class="btn btn--ghost">Cancelar</button></div>
+            </div>
+          </div>
+          <div class="overlay-stage overlay-stage--sheet">
+            <div class="scrim"></div>
+            <div class="sheet">
+              <div class="sheet-handle"></div>
+              <div class="modal-title">Apagado automático</div>
+              <div class="modal-desc">La cocina vuelve a oscuras cuando termine el tiempo.</div>
+              <div class="seg" style="margin-bottom: var(--space-md)"><button class="seg-item">15 min</button><button class="seg-item is-selected">45 min</button><button class="seg-item">2 h</button></div>
+              <button class="btn btn--primary" style="width: 100%">Listo</button>
+            </div>
+          </div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Modal</td><td class="col-value">340px, <code>var(--surface1)</code>, radius 22px, padding 24px, <code>var(--shadow-3)</code></td></tr>
+          <tr><td>Sheet</td><td class="col-value">top radius 22px, 36 x 4 handle, present 180ms steps(4, end)</td></tr>
+          <tr><td>Scrim</td><td class="col-value">rgba(18, 13, 10, 0.72), no backdrop-filter</td></tr>
+        </table>
+      </div>
+
+      <div id="popover" class="cl-component-group">
+        <h3>Popover</h3>
+        <p>Explains a control without leaving the screen.</p>
+        <div class="cl-canvas" style="padding-top: 56px">
+          <div class="popover"><div class="popover-title">Reaccionar a la música</div>Usa el micrófono del teléfono para que la gelatina siga el ritmo. El audio no se guarda.</div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Box</td><td class="col-value">260px, radius 10px, 1px <code>var(--border-visible)</code>, <code>var(--shadow-2)</code></td></tr>
+          <tr><td>Arrow</td><td class="col-value">12px rotated square, same fill and edge</td></tr>
+        </table>
+      </div>
+
+      <div id="tooltip" class="cl-component-group">
+        <h3>Tooltip</h3>
+        <p>Long-press only on touch. Top placement by default because the thumb covers the bottom.</p>
+        <div class="cl-canvas" style="justify-content: center">
+          <div class="tip-wrap">
+            <span class="tooltip tooltip--top">Siguiente gelatina</span>
+            <span class="tooltip tooltip--bottom">Pausar</span>
+            <span class="tooltip tooltip--left">Anterior</span>
+            <span class="tooltip tooltip--right">Mapear</span>
+            <button class="btn btn--secondary icon-btn" aria-label="Siguiente"><i class="ph-bold ph-skip-forward"></i></button>
+          </div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Box</td><td class="col-value"><code>var(--surface3)</code>, 13px, radius 6px, padding 8px 12px</td></tr>
+          <tr><td>Delay</td><td class="col-value">400ms show, 0ms hide</td></tr>
+        </table>
+      </div>
+
+      <div id="accordion" class="cl-component-group">
+        <h3>Accordion</h3>
+        <p>Help topics in Ajustes.</p>
+        <div class="cl-canvas">
+          <div class="accordion">
+            <div class="acc-item is-open"><button class="acc-head">¿Dónde pongo el HY320?<i class="ph-bold ph-caret-down"></i></button><div class="acc-body">Sobre la encimera, a un metro de los gabinetes, apuntando hacia arriba. Luego mapea las esquinas.</div></div>
+            <div class="acc-item is-hover"><button class="acc-head">¿Funciona sin internet?<i class="ph-bold ph-caret-down"></i></button></div>
+            <div class="acc-item is-focus"><button class="acc-head">¿Puedo usar otro proyector?<i class="ph-bold ph-caret-down"></i></button></div>
+            <div class="acc-item is-disabled"><button class="acc-head">Mapeo de varias paredes<i class="ph-bold ph-caret-down"></i></button></div>
+          </div>
+        </div>
+        <table class="cl-spec-table">
+          <tr><th>Property</th><th>Value</th></tr>
+          <tr><td>Header</td><td class="col-value">56px, 16px 600 <code>var(--text1)</code>, chevron 16px <code>var(--text3)</code></td></tr>
+          <tr><td>Hover / focus</td><td class="col-value"><code>var(--surface2)</code> / inset 2px <code>var(--accent)</code></td></tr>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="floating-bar">
+  <button class="mode-btn" data-mode="light"><i class="ph-bold ph-sun"></i> Claro</button>
+  <button class="mode-btn" data-mode="dark"><i class="ph-bold ph-moon"></i> Oscuro</button>
+</div>
+
+<script>
+  const gels = [
+    ['G-01', 'Sueños Líquidos', 'g01'], ['G-02', 'Magma Viva', 'g02'], ['G-03', 'Mar de Luz', 'g03'],
+    ['G-04', 'Cortinas del Norte', 'g04'], ['G-05', 'Autopista Neón', 'g05'], ['G-06', 'Caleido&shy;scopio', 'g06'],
+    ['G-07', 'Espiral Hipnótica', 'g07'], ['G-08', 'Túnel Infinito', 'g08'], ['G-09', 'Nube Estelar', 'g09'],
+    ['G-10', 'Hora Dorada', 'g10'], ['G-11', 'Jardín de Arena', 'g11'], ['G-12', 'Mar Luminoso', 'g12'],
+    ['G-13', 'Ramo de Lirios', 'g13'], ['G-14', 'Noche Buena', 'g14'], ['G-15', 'Dumbo', 'g15'],
+    ['G-16', 'Lámpara de Lava', 'g16'], ['G-17', 'Danzantes Rojos', 'g17']
+  ];
+  document.getElementById('gel-grid').innerHTML = gels.map(([n, name, v]) =>
+    `<div class="gel" style="--gel: var(--${v})"><span class="gel-hole"></span><span class="gel-num">${n}</span><span class="gel-name">${name}</span></div>`).join('');
+
+  const setMode = (mode) => {
+    document.documentElement.dataset.theme = mode;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  };
+  document.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+  setMode(document.documentElement.dataset.theme);
+
+  function switchCategory(cat) {
+    document.querySelectorAll('.cl-category-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.cl-toc-category').forEach(h => h.classList.remove('active'));
+    document.getElementById('cat-' + cat)?.classList.add('active');
+    document.querySelector(`.cl-toc-category[data-cat="${cat}"]`)?.classList.add('active');
+    document.querySelector('.cl-main').scrollTop = 0;
+  }
+  document.querySelectorAll('.cl-toc-category').forEach(h => h.addEventListener('click', () => switchCategory(h.dataset.cat)));
+  document.querySelectorAll('.cl-toc-sub').forEach(a => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      switchCategory(a.dataset.cat);
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) requestAnimationFrame(() => target.scrollIntoView({ behavior: 'auto' }));
+    });
+  });
+
+  const mainEl = document.querySelector('.cl-main');
+  const tocSubs = document.querySelectorAll('.cl-toc-sub');
+  mainEl.addEventListener('scroll', () => {
+    let activeId = null;
+    document.querySelectorAll('.cl-category-panel.active .cl-component-group').forEach(g => { if (g.offsetTop - 80 <= mainEl.scrollTop) activeId = g.id; });
+    if (activeId) tocSubs.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + activeId));
+  }, { passive: true });
+
+  document.querySelectorAll('a').forEach(a => {
+    if (a.closest('.cl-toc')) return;
+    a.addEventListener('click', e => e.preventDefault());
+  });
+</script>
+</body>
+</html>

@@ -28,12 +28,12 @@ export function App() {
     if (ready && !onboardingDone && window.location.hash === '' ) useStore.getState().go('onboarding')
   }, [ready, onboardingDone])
 
-  if (!ready) return <div className="grid h-full place-items-center font-display text-2xl text-ink-300">AMBIENT</div>
+  if (!ready) return <div className="grid h-full place-items-center font-display text-2xl text-text-2">AMBIENT</div>
 
   const chrome = screen === 'home' || screen === 'library' || screen === 'settings'
   return (
     <div className="mx-auto flex h-full max-w-3xl flex-col" data-testid="app-root">
-      <Suspense fallback={<div className="grid flex-1 place-items-center text-ink-300">Cargando…</div>}>
+      <Suspense fallback={<div className="grid flex-1 place-items-center text-text-2">Cargando…</div>}>
         {screen === 'home' && <HomeScreen />}
         {screen === 'library' && <LibraryScreen />}
         {screen === 'settings' && <SettingsScreen />}

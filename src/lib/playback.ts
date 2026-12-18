@@ -7,6 +7,9 @@ import { useStore } from '@/store'
 let lastSwitch = Date.now()
 let wake: WakeLockSentinel | null = null
 
+/** Epoch ms of the last visual change, for the rotation countdown. */
+export const lastSwitchAt = () => lastSwitch
+
 async function updateWakeLock(want: boolean) {
   try {
     if (want && !wake && 'wakeLock' in navigator && document.visibilityState === 'visible') {

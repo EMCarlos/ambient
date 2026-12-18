@@ -13,9 +13,9 @@ export function Slider({ label, value, min, max, step, onChange, onCommit, forma
   const fill = `${((value - min) / (max - min)) * 100}%`
   return (
     <label className="block">
-      <span className="flex items-baseline justify-between text-sm text-ink-300">
+      <span className="flex items-baseline justify-between text-sm text-text-2">
         <span>{label}</span>
-        <span className="font-mono text-xs text-ink-100 tabular">{format ? format(value) : value.toFixed(2)}</span>
+        <span className="font-mono text-xs text-text-1 tabular">{format ? format(value) : value.toFixed(2)}</span>
       </span>
       <input
         type="range"
@@ -37,8 +37,8 @@ export function Toggle({ label, hint, checked, onChange }: { label: string; hint
   return (
     <div className="flex min-h-11 items-center justify-between gap-4">
       <span className="min-w-0">
-        <span className="block text-[15px] text-ink-100">{label}</span>
-        {hint && <span className="block text-sm text-ink-300">{hint}</span>}
+        <span className="block text-[15px] text-text-1">{label}</span>
+        {hint && <span className="block text-sm text-text-2">{hint}</span>}
       </span>
       <button
         type="button"
@@ -46,9 +46,9 @@ export function Toggle({ label, hint, checked, onChange }: { label: string; hint
         aria-checked={checked}
         aria-label={label}
         onClick={() => onChange(!checked)}
-        className={`press relative h-8 w-14 shrink-0 rounded-full ${checked ? 'bg-ember-500' : 'bg-ink-700'}`}
+        className={`press relative h-8 w-14 shrink-0 rounded-full ${checked ? 'bg-amber' : 'bg-surface-3'}`}
       >
-        <span className={`absolute top-1 size-6 rounded-full bg-ink-100 transition-transform duration-200 ${checked ? 'translate-x-7' : 'translate-x-1'}`} />
+        <span className={`absolute top-1 size-6 rounded-full transition-transform duration-[90ms] ${checked ? 'translate-x-7 bg-amber-ink' : 'translate-x-1 bg-text-2'}`} />
       </button>
     </div>
   )
@@ -61,7 +61,7 @@ export function Segmented<T extends string | number>({ label, value, options, on
   onChange: (v: T) => void
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-control bg-ink-800 p-1">
+    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-control border border-line bg-surface-1 p-1">
       {options.map((o) => (
         <button
           key={String(o.value)}
@@ -69,7 +69,7 @@ export function Segmented<T extends string | number>({ label, value, options, on
           role="radio"
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`press min-h-10 flex-1 rounded-[11px] px-2 text-sm ${o.value === value ? 'bg-ink-100 text-ink-950 font-medium' : 'text-ink-300'}`}
+          className={`press min-h-11 flex-1 rounded-[11px] border px-2 text-sm ${o.value === value ? 'border-amber bg-amber-tint font-semibold text-amber-soft' : 'border-transparent text-text-2'}`}
         >
           {o.label}
         </button>
@@ -82,7 +82,7 @@ export function Section({ title, children, aside }: { title: string; children: R
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium text-ink-300">{title}</h2>
+        <h2 className="text-[15px] font-semibold text-text-1">{title}</h2>
         {aside}
       </div>
       {children}

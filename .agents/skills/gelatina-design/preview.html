@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gelatina para AMBIENT: vista previa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2/src/bold/style.css">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --neutral-0: #fbf7f1; --neutral-50: #f4ede4; --neutral-100: #ebe2d6; --neutral-150: #e1d6c7;
+    --neutral-200: #d6c8b6; --neutral-300: #c2b19d; --neutral-400: #b9ab9b; --neutral-450: #a89a8a;
+    --neutral-500: #8a7d70; --neutral-550: #76685a; --neutral-600: #5e544b; --neutral-650: #574a3e;
+    --neutral-700: #463a31; --neutral-750: #2e251f; --neutral-800: #2b221c; --neutral-850: #231b16;
+    --neutral-900: #1b1511; --neutral-950: #120d0a;
+    --brand-100: #fff0cc; --brand-400: #ffbd1f; --brand-500: #ffb000; --brand-600: #d99400;
+    --brand-700: #9a6500; --brand-800: #5e3e04; --brand-950: #2a1d06;
+
+    --g01: #b48cff; --g02: #ff4a1c; --g03: #1fb6ff; --g04: #3dffa8; --g05: #ff2fd1; --g06: #ffd21f;
+    --g07: #c23bff; --g08: #5b78ff; --g09: #9fb8ff; --g10: #ff9d2e; --g11: #e8c48a; --g12: #14e0d0;
+    --g13: #8f7bff; --g14: #e0263a; --g15: #ff9ec4; --g16: #ff5f3a; --g17: #ff2a2a;
+
+    --font-display: "Archivo", "Archivo Narrow", "Arial Narrow", sans-serif;
+    --font-body: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+    --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-gutter: 20px;
+    --space-lg: 24px; --space-xl: 32px; --space-2xl: 40px;
+
+    --radius-element: 6px; --radius-component: 10px; --radius-control: 14px; --radius-container: 22px; --radius-pill: 999px;
+
+    --step: steps(3, end); --dur-fast: 90ms;
+  }
+
+  [data-theme="dark"] {
+    --background: var(--neutral-950); --bg: var(--background);
+    --surface1: var(--neutral-900); --surface2: var(--neutral-850); --surface3: var(--neutral-800);
+    --border: var(--neutral-750); --border-visible: var(--neutral-700);
+    --text1: var(--neutral-50); --text2: var(--neutral-400); --text3: var(--neutral-500); --text4: var(--neutral-600);
+    --accent: var(--brand-500); --accent-press: var(--brand-600); --accent-subtle: var(--brand-950);
+    --accent-fill: var(--brand-500); --on-accent: var(--neutral-950);
+    --success: #2bd4c4; --success-bg: #0b2a27; --warning: #ff8a1f; --warning-bg: #33190a;
+    --error: #ff5a4a; --error-bg: #36120e;
+    --projector: #2bd4c4; --projector-bg: #0b2a27; --live: #ff3b6b; --live-bg: #360d18;
+    --mapping: #4a7dff; --mapping-bg: #0f1a38;
+    --gel-ink: 100%;
+    --shadow-2: 0 8px 24px rgba(6, 4, 3, 0.6);
+  }
+  [data-theme="light"] {
+    --background: var(--neutral-50); --bg: var(--background);
+    --surface1: var(--neutral-0); --surface2: var(--neutral-100); --surface3: var(--neutral-150);
+    --border: var(--neutral-200); --border-visible: var(--neutral-300);
+    --text1: var(--neutral-900); --text2: var(--neutral-650); --text3: var(--neutral-550); --text4: var(--neutral-450);
+    --accent: var(--brand-700); --accent-press: var(--brand-800); --accent-subtle: var(--brand-100);
+    --accent-fill: var(--brand-500); --on-accent: var(--neutral-950);
+    --success: #0f8f84; --success-bg: #dcf7f3; --warning: #b35300; --warning-bg: #ffeedd;
+    --error: #c4281a; --error-bg: #ffe7e3;
+    --projector: #0f8f84; --projector-bg: #dcf7f3; --live: #c8103d; --live-bg: #ffe3ea;
+    --mapping: #2a55c9; --mapping-bg: #e3eaff;
+    --gel-ink: 55%;
+    --shadow-2: 0 8px 24px rgba(58, 40, 20, 0.14);
+  }
+
+  html, body {
+    background: var(--background); color: var(--text1);
+    font-family: var(--font-body); font-size: 16px; line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  body { min-height: 100vh; padding: var(--space-xl) var(--space-lg) 112px; }
+  button { font: inherit; color: inherit; background: transparent; border: none; cursor: pointer; }
+
+  .page { max-width: 1120px; margin: 0 auto; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: var(--space-lg); }
+  .wordmark { font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: 40px; line-height: 0.92; }
+  .page-sub { font-size: 14px; color: var(--text2); margin-top: var(--space-2xs); }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm);
+    grid-template-rows: 308px 264px 268px auto;
+  }
+  .card {
+    background: var(--surface1); border: 1px solid var(--border); border-radius: var(--radius-component);
+    padding: var(--space-lg); overflow: hidden; min-width: 0; min-height: 0; position: relative;
+    display: flex; flex-direction: column;
+  }
+  .span-2 { grid-column: span 2; }
+  .span-3 { grid-column: span 3; }
+  .card-label { font-size: 12px; font-weight: 600; line-height: 1.2; color: var(--text3); }
+  .card-title { font-family: var(--font-display); font-stretch: 75%; font-weight: 700; font-size: 20px; line-height: 1.15; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-xs); margin-bottom: var(--space-md); }
+
+  /* Gel strip */
+  .gel {
+    position: relative; flex-shrink: 0; width: 80px; height: 156px; padding: var(--space-sm) 10px;
+    display: flex; flex-direction: column; justify-content: space-between; text-align: left;
+    border: 1px solid color-mix(in srgb, var(--gel) 60%, transparent);
+    border-radius: var(--radius-component);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--gel) 30%, transparent), color-mix(in srgb, var(--gel) 12%, transparent) 70%),
+      var(--surface1);
+    transition: box-shadow var(--dur-fast) var(--step);
+  }
+  .gel-hole {
+    position: absolute; top: 12px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%;
+    background: var(--background); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gel) 50%, transparent);
+  }
+  .gel-num {
+    margin-top: 20px; font-family: var(--font-display); font-stretch: 62%; font-weight: 800;
+    font-size: 28px; line-height: 0.92; color: color-mix(in srgb, var(--gel) var(--gel-ink), var(--text1));
+  }
+  .gel-name { font-size: 13px; font-weight: 600; font-stretch: 85%; line-height: 1.2; color: var(--text1); hyphens: manual; }
+  .gel.is-selected { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--accent); }
+  .gel-live { position: absolute; top: 13px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: var(--live); }
+  .gel--lg { width: 132px; height: 260px; }
+  .gel--lg .gel-num { font-size: 56px; letter-spacing: -0.01em; margin-top: 28px; }
+  .gel--lg .gel-name { font-size: 16px; }
+
+  /* Pills & buttons */
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; line-height: 1;
+    border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .pill i { font-size: 14px; }
+  .pill--projector { background: var(--projector-bg); color: var(--projector); border-color: color-mix(in srgb, var(--projector) 45%, transparent); }
+  .pill--live { background: var(--live-bg); color: var(--live); border-color: color-mix(in srgb, var(--live) 45%, transparent); }
+  .pill--mapping { background: var(--mapping-bg); color: var(--mapping); border-color: color-mix(in srgb, var(--mapping) 45%, transparent); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs);
+    height: 52px; padding: 0 var(--space-lg); border-radius: var(--radius-control);
+    font-size: 16px; font-weight: 600; line-height: 1; white-space: nowrap;
+    transition: background var(--dur-fast) var(--step);
+  }
+  .btn i { font-size: 20px; }
+  .btn--primary { background: var(--accent-fill); color: var(--on-accent); }
+  .btn--primary:hover { background: var(--brand-400); }
+  .btn--primary:active { background: var(--accent-press); }
+  .btn--secondary { background: var(--surface2); color: var(--text1); border: 1px solid var(--border-visible); }
+  .btn--mapping { background: var(--mapping-bg); color: var(--mapping); border: 1px solid color-mix(in srgb, var(--mapping) 45%, transparent); height: 44px; padding: 0 var(--space-md); font-size: 14px; }
+  .btn--ghost { color: var(--text2); height: 44px; padding: 0 var(--space-sm); font-size: 14px; }
+  .icon-btn { width: 52px; padding: 0; }
+
+  /* Now playing */
+  .np { flex-direction: row; gap: var(--space-lg); }
+  .np-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .np-name { font-family: var(--font-display); font-stretch: 68%; font-weight: 800; font-size: 32px; line-height: 1; margin: var(--space-xs) 0 var(--space-sm); }
+  .np-meta { font-size: 13px; font-weight: 500; color: var(--text3); }
+  .np-meta strong { color: var(--text2); font-weight: 600; }
+  .np-pills { display: flex; gap: var(--space-xs); flex-wrap: wrap; }
+  .np-controls { margin-top: auto; display: flex; gap: var(--space-xs); }
+
+  /* Fan */
+  .fan-stage { position: relative; flex: 1; margin: 0 calc(var(--space-lg) * -1) calc(var(--space-lg) * -1); overflow: hidden; }
+  .fan-light { position: absolute; left: 50%; bottom: -40px; width: 220px; height: 160px; margin-left: -110px; border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent); }
+  .fan { position: absolute; left: 50%; bottom: -214px; width: 0; height: 0; animation: sway 14s ease-in-out infinite alternate; }
+  .fan .gel { position: absolute; left: -40px; bottom: 174px; transform-origin: 40px 330px; }
+  @keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+
+  /* Data rows */
+  .rows { display: flex; flex-direction: column; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); min-height: 40px; border-top: 1px solid var(--border); font-size: 14px; }
+  .row:first-child { border-top: none; }
+  .row-label { color: var(--text2); }
+  .row-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--font-mono); font-size: 12px; font-weight: 500; }
+  .big-num { font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: 56px; line-height: 0.92; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .unit { font-family: var(--font-display); font-stretch: 75%; font-size: 20px; font-weight: 700; color: var(--text2); margin-left: var(--space-2xs); }
+
+  /* Mapping */
+  .map { flex-direction: row; gap: var(--space-lg); }
+  .map-diagram { width: 200px; flex-shrink: 0; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-component); position: relative; }
+  .map-diagram svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .map-side { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .corner-row { display: grid; grid-template-columns: 28px 1fr 1fr; align-items: center; min-height: 32px; border-top: 1px solid var(--border); }
+  .corner-row:first-child { border-top: none; }
+  .corner-id { font-family: var(--font-display); font-stretch: 75%; font-weight: 700; font-size: 16px; color: var(--mapping); }
+  .map-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); }
+  .caption { font-size: 13px; font-weight: 500; color: var(--text3); }
+  .map-foot .caption { white-space: nowrap; }
+
+  /* Progress */
+  .bar { height: 6px; border-radius: var(--radius-pill); background: var(--surface3); overflow: hidden; margin-top: var(--space-md); }
+  .bar-fill { height: 100%; border-radius: var(--radius-pill); background: var(--accent); }
+
+  /* Switches */
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 52px; border-top: 1px solid var(--border); font-size: 15px; }
+  .switch-row:first-child { border-top: none; }
+  .switch { width: 52px; height: 32px; flex-shrink: 0; border-radius: var(--radius-pill); background: var(--surface3); border: 1px solid var(--border-visible); position: relative; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--text3); }
+  .switch.is-on { background: var(--accent-subtle); border-color: var(--accent); }
+  .switch.is-on::after { left: 23px; background: var(--accent); }
+
+  /* Strip row */
+  .strip-row { display: flex; gap: var(--space-xs); }
+
+  /* Alerts */
+  .alert { display: flex; gap: var(--space-sm); align-items: flex-start; padding: var(--space-xs) 0; border-top: 1px solid var(--border); }
+  .alert:first-child { border-top: none; padding-top: 0; }
+  .alert i { font-size: 20px; margin-top: 1px; }
+  .alert-title { font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .alert-desc { font-size: 13px; color: var(--text3); line-height: 1.3; }
+  .ic-warning { color: var(--warning); }
+  .ic-success { color: var(--success); }
+  .ic-error { color: var(--error); }
+
+  /* Token key */
+  .swatches { display: grid; grid-template-columns: repeat(11, 1fr); gap: var(--space-2xs); margin-bottom: var(--space-md); }
+  .sw { height: 44px; border-radius: var(--radius-element); border: 1px solid var(--border-visible); }
+  .sw-label { font-size: 11px; color: var(--text3); margin-top: var(--space-2xs); line-height: 1.2; }
+  .type-key { display: flex; align-items: baseline; gap: var(--space-lg); padding: var(--space-sm) 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-bottom: var(--space-md); }
+  .tk-display { font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: 44px; line-height: 0.92; color: var(--accent); }
+  .tk-body { font-size: 16px; }
+  .tk-mono { font-family: var(--font-mono); font-size: 12px; color: var(--mapping); }
+  .space-key { display: flex; align-items: flex-end; gap: var(--space-sm); }
+  .sq { background: var(--accent-subtle); border: 1px solid var(--accent); border-radius: 2px; }
+  .sq-col { display: flex; flex-direction: column; align-items: center; gap: var(--space-2xs); }
+
+  /* Sliders */
+  .slider { margin-top: var(--space-md); }
+  .slider:first-of-type { margin-top: 0; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 14px; color: var(--text2); }
+  .slider-head strong { color: var(--text1); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .track { position: relative; height: 6px; border-radius: var(--radius-pill); background: var(--surface3); margin: 14px 0 12px; }
+  .track-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--radius-pill); background: var(--accent); }
+  .thumb { position: absolute; top: 50%; width: 24px; height: 24px; margin-left: -12px; transform: translateY(-50%); border-radius: 50%; background: var(--text1); box-shadow: 0 0 0 2px var(--background); }
+
+  /* Recents */
+  .recent { display: flex; align-items: center; gap: var(--space-sm); min-height: 48px; border-top: 1px solid var(--border); }
+  .recent:first-child { border-top: none; }
+  .mini-gel { width: 20px; height: 32px; border-radius: var(--radius-element); border: 1px solid color-mix(in srgb, var(--gel) 60%, transparent); background: color-mix(in srgb, var(--gel) 26%, var(--surface1)); flex-shrink: 0; }
+  .recent-num { font-family: var(--font-display); font-stretch: 62%; font-weight: 800; font-size: 18px; color: color-mix(in srgb, var(--gel) var(--gel-ink), var(--text1)); width: 34px; }
+  .recent-name { font-size: 14px; font-weight: 600; flex: 1; min-width: 0; }
+  .recent-when { font-size: 13px; color: var(--text3); }
+
+  /* Floating bar */
+  .floating-bar {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 100;
+    display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px;
+    background: var(--surface1); border: 1.5px solid var(--border); box-shadow: var(--shadow-2);
+  }
+  .mode-btn {
+    height: 36px; border-radius: 999px; border: 1px solid transparent; background: transparent; cursor: pointer;
+    display: flex; align-items: center; gap: 6px; padding: 0 14px;
+    font-family: var(--font-body, sans-serif); font-size: 12px; font-weight: 600; color: var(--text3);
+    transition: background 90ms steps(3, end), color 90ms steps(3, end); outline: none;
+  }
+  .mode-btn:hover { color: var(--text1); }
+  .mode-btn.active { background: var(--accent-subtle); border-color: var(--accent); color: var(--accent); }
+  .mode-btn i { font-size: 14px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="page-head">
+    <div>
+      <div class="wordmark">AMBIENT</div>
+      <p class="page-sub">Gelatina: el muestrario de luz para tu cocina</p>
+    </div>
+    <span class="pill pill--projector"><i class="ph-bold ph-projector-screen"></i>HY320 conectado</span>
+  </header>
+
+  <div class="grid">
+    <!-- Now playing -->
+    <section class="card span-2 np">
+      <div class="gel gel--lg is-selected" style="--gel: var(--g07)">
+        <span class="gel-hole"></span><span class="gel-live"></span>
+        <span class="gel-num">G-07</span>
+        <span class="gel-name">Espiral Hipnótica</span>
+      </div>
+      <div class="np-body">
+        <span class="card-label">En los gabinetes</span>
+        <h2 class="np-name">Espiral Hipnótica</h2>
+        <div class="np-pills">
+          <span class="pill pill--live"><span class="dot"></span>En vivo</span>
+          <span class="pill pill--projector"><i class="ph-bold ph-projector-screen"></i>HY320</span>
+        </div>
+        <p class="np-meta" style="margin-top: var(--space-sm)">Desde las <strong>23:12</strong></p>
+        <p class="np-meta">Reacciona a la música de la cocina</p>
+        <div class="np-controls">
+          <button class="btn btn--primary"><i class="ph-bold ph-pause"></i>Pausar</button>
+          <button class="btn btn--secondary icon-btn" aria-label="Anterior"><i class="ph-bold ph-skip-back"></i></button>
+          <button class="btn btn--secondary icon-btn" aria-label="Siguiente"><i class="ph-bold ph-skip-forward"></i></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gel fan -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Muestrario abierto</div>
+          <div class="caption">17 gelatinas</div>
+        </div>
+      </div>
+      <div class="fan-stage">
+        <div class="fan-light"></div>
+        <div class="fan">
+          <div class="gel" style="--gel: var(--g03); transform: rotate(-20deg)"><span class="gel-hole"></span><span class="gel-num">G-03</span><span class="gel-name">Mar de Luz</span></div>
+          <div class="gel" style="--gel: var(--g12); transform: rotate(-10deg)"><span class="gel-hole"></span><span class="gel-num">G-12</span><span class="gel-name">Mar Luminoso</span></div>
+          <div class="gel" style="--gel: var(--g07); transform: rotate(0deg)"><span class="gel-hole"></span><span class="gel-num">G-07</span><span class="gel-name">Espiral Hipnótica</span></div>
+          <div class="gel" style="--gel: var(--g10); transform: rotate(10deg)"><span class="gel-hole"></span><span class="gel-num">G-10</span><span class="gel-name">Hora Dorada</span></div>
+          <div class="gel" style="--gel: var(--g02); transform: rotate(20deg)"><span class="gel-hole"></span><span class="gel-num">G-02</span><span class="gel-name">Magma Viva</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projector -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">Proyector</div>
+        <span class="pill pill--projector"><span class="dot"></span>Conectado</span>
+        <span class="pill pill--mapping"><span class="dot"></span>Editando esquinas</span>
+      </div>
+      <span class="card-label">Lámpara</span>
+      <div style="margin: var(--space-2xs) 0 var(--space-md)"><span class="big-num">41</span><span class="unit">°C</span></div>
+      <div class="rows">
+        <div class="row"><span class="row-label">Modelo</span><span class="row-value">HY320</span></div>
+        <div class="row"><span class="row-label">Resolución</span><span class="row-value mono">1280x720</span></div>
+        <div class="row"><span class="row-label">Brillo</span><span class="row-value">64 %</span></div>
+      </div>
+    </section>
+
+    <!-- Mapping -->
+    <section class="card span-2 map">
+      <div class="map-diagram" aria-hidden="true">
+        <svg viewBox="0 0 220 180">
+          <rect x="22" y="30" width="80" height="120" rx="4" fill="none" stroke="var(--border-visible)" stroke-width="1.5"/>
+          <rect x="112" y="30" width="86" height="120" rx="4" fill="none" stroke="var(--border-visible)" stroke-width="1.5"/>
+          <polygon points="28,36 194,42 190,146 24,140" fill="color-mix(in srgb, var(--mapping) 14%, transparent)" stroke="var(--mapping)" stroke-width="1.5" stroke-dasharray="5 4" stroke-linecap="round"/>
+          <g fill="var(--mapping-bg)" stroke="var(--mapping)" stroke-width="2">
+            <circle cx="28" cy="36" r="8"/><circle cx="194" cy="42" r="8"/><circle cx="190" cy="146" r="8"/><circle cx="24" cy="140" r="8"/>
+          </g>
+        </svg>
+      </div>
+      <div class="map-side">
+        <div class="card-head" style="margin-bottom: var(--space-xs)">
+          <div>
+            <div class="card-title">Mapeo de gabinetes</div>
+            <div class="caption">Cuatro esquinas sobre dos puertas</div>
+          </div>
+        </div>
+        <div class="rows">
+          <div class="corner-row"><span class="corner-id">A</span><span class="mono">x 0,124</span><span class="mono">y 0,081</span></div>
+          <div class="corner-row"><span class="corner-id">B</span><span class="mono">x 0,912</span><span class="mono">y 0,103</span></div>
+          <div class="corner-row"><span class="corner-id">C</span><span class="mono">x 0,897</span><span class="mono">y 0,874</span></div>
+          <div class="corner-row"><span class="corner-id">D</span><span class="mono">x 0,108</span><span class="mono">y 0,851</span></div>
+        </div>
+        <div class="map-foot">
+          <span class="caption">Guardado el martes</span>
+          <button class="btn btn--mapping"><i class="ph-bold ph-crosshair"></i>Editar mapeo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Timer -->
+    <section class="card">
+      <span class="card-label">Apagado automático</span>
+      <div style="margin-top: var(--space-xs)"><span class="big-num">00:42</span></div>
+      <p class="caption" style="margin-top: var(--space-xs)">Se apaga a las 00:29</p>
+      <div class="bar"><div class="bar-fill" style="width: 58%"></div></div>
+      <button class="btn btn--ghost" style="margin-top: auto; align-self: flex-start; padding: 0"><i class="ph-bold ph-timer"></i>Cambiar tiempo</button>
+    </section>
+
+    <!-- Toggles -->
+    <section class="card">
+      <div class="card-title" style="margin-bottom: var(--space-xs)">Ajustes rápidos</div>
+      <div class="switch-row"><span>Reaccionar a la música</span><span class="switch is-on"></span></div>
+      <div class="switch-row"><span>Modo una mano</span><span class="switch is-on"></span></div>
+      <div class="switch-row"><span>Pantalla siempre encendida</span><span class="switch"></span></div>
+    </section>
+
+    <!-- Strip row -->
+    <section class="card span-3">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Muestrario</div>
+          <div class="caption">Toca una gelatina para ponerla en los gabinetes</div>
+        </div>
+        <button class="btn btn--ghost">Ver las 17<i class="ph-bold ph-caret-right"></i></button>
+      </div>
+      <div class="strip-row">
+        <div class="gel" style="--gel: var(--g01)"><span class="gel-hole"></span><span class="gel-num">G-01</span><span class="gel-name">Sueños Líquidos</span></div>
+        <div class="gel" style="--gel: var(--g02)"><span class="gel-hole"></span><span class="gel-num">G-02</span><span class="gel-name">Magma Viva</span></div>
+        <div class="gel" style="--gel: var(--g03)"><span class="gel-hole"></span><span class="gel-num">G-03</span><span class="gel-name">Mar de Luz</span></div>
+        <div class="gel" style="--gel: var(--g04)"><span class="gel-hole"></span><span class="gel-num">G-04</span><span class="gel-name">Cortinas del Norte</span></div>
+        <div class="gel" style="--gel: var(--g05)"><span class="gel-hole"></span><span class="gel-num">G-05</span><span class="gel-name">Autopista Neón</span></div>
+        <div class="gel" style="--gel: var(--g06)"><span class="gel-hole"></span><span class="gel-num">G-06</span><span class="gel-name">Caleido&shy;scopio</span></div>
+        <div class="gel is-selected" style="--gel: var(--g07)"><span class="gel-hole"></span><span class="gel-live"></span><span class="gel-num">G-07</span><span class="gel-name">Espiral Hipnótica</span></div>
+        <div class="gel" style="--gel: var(--g08)"><span class="gel-hole"></span><span class="gel-num">G-08</span><span class="gel-name">Túnel Infinito</span></div>
+        <div class="gel" style="--gel: var(--g09)"><span class="gel-hole"></span><span class="gel-num">G-09</span><span class="gel-name">Nube Estelar</span></div>
+      </div>
+    </section>
+
+    <!-- Alerts -->
+    <section class="card">
+      <div class="card-title" style="margin-bottom: var(--space-sm)">Avisos</div>
+      <div class="alert"><i class="ph-bold ph-thermometer-simple ic-warning"></i><div><div class="alert-title">Lámpara tibia</div><div class="alert-desc">Deja 5 cm libres detrás del HY320</div></div></div>
+      <div class="alert"><i class="ph-bold ph-check-circle ic-success"></i><div><div class="alert-title">Mapeo guardado</div><div class="alert-desc">Dos puertas, cuatro esquinas</div></div></div>
+      <div class="alert"><i class="ph-bold ph-plugs ic-error"></i><div><div class="alert-title">Señal perdida a las 22:58</div><div class="alert-desc">Se recuperó sola en 4 s</div></div></div>
+    </section>
+
+    <!-- Token key -->
+    <section class="card span-2">
+      <div class="card-head">
+        <div class="card-title">Llave de tokens</div>
+        <span class="caption">Base de 4 px</span>
+      </div>
+      <div class="swatches">
+        <div><div class="sw" style="background: var(--background)"></div><div class="sw-label">Fondo</div></div>
+        <div><div class="sw" style="background: var(--surface1)"></div><div class="sw-label">Sup. 1</div></div>
+        <div><div class="sw" style="background: var(--surface2)"></div><div class="sw-label">Sup. 2</div></div>
+        <div><div class="sw" style="background: var(--surface3)"></div><div class="sw-label">Sup. 3</div></div>
+        <div><div class="sw" style="background: var(--text1)"></div><div class="sw-label">Texto</div></div>
+        <div><div class="sw" style="background: var(--accent)"></div><div class="sw-label">Ámbar</div></div>
+        <div><div class="sw" style="background: var(--projector)"></div><div class="sw-label">Cian</div></div>
+        <div><div class="sw" style="background: var(--live)"></div><div class="sw-label">Magenta</div></div>
+        <div><div class="sw" style="background: var(--mapping)"></div><div class="sw-label">Acero</div></div>
+        <div><div class="sw" style="background: var(--warning)"></div><div class="sw-label">Aviso</div></div>
+        <div><div class="sw" style="background: var(--error)"></div><div class="sw-label">Error</div></div>
+      </div>
+      <div class="type-key">
+        <span class="tk-display">G-07</span>
+        <span class="tk-body">Aa Cuerpo en Archivo</span>
+        <span class="tk-mono">x 0,124 y 0,081</span>
+      </div>
+      <div class="space-key">
+        <div class="sq-col"><div class="sq" style="width:4px;height:4px"></div><span class="sw-label">4</span></div>
+        <div class="sq-col"><div class="sq" style="width:8px;height:8px"></div><span class="sw-label">8</span></div>
+        <div class="sq-col"><div class="sq" style="width:12px;height:12px"></div><span class="sw-label">12</span></div>
+        <div class="sq-col"><div class="sq" style="width:16px;height:16px"></div><span class="sw-label">16</span></div>
+        <div class="sq-col"><div class="sq" style="width:20px;height:20px"></div><span class="sw-label">20</span></div>
+        <div class="sq-col"><div class="sq" style="width:24px;height:24px"></div><span class="sw-label">24</span></div>
+        <div class="sq-col"><div class="sq" style="width:32px;height:32px"></div><span class="sw-label">32</span></div>
+        <div class="sq-col"><div class="sq" style="width:40px;height:40px"></div><span class="sw-label">40</span></div>
+      </div>
+    </section>
+
+    <!-- Sliders -->
+    <section class="card">
+      <div class="card-title" style="margin-bottom: var(--space-md)">Mezcla</div>
+      <div class="slider">
+        <div class="slider-head"><span>Intensidad</span><strong>80 %</strong></div>
+        <div class="track"><div class="track-fill" style="width: 80%"></div><div class="thumb" style="left: 80%"></div></div>
+      </div>
+      <div class="slider">
+        <div class="slider-head"><span>Velocidad</span><strong>35 %</strong></div>
+        <div class="track"><div class="track-fill" style="width: 35%"></div><div class="thumb" style="left: 35%"></div></div>
+      </div>
+      <div class="slider">
+        <div class="slider-head"><span>Brillo del proyector</span><strong>64 %</strong></div>
+        <div class="track"><div class="track-fill" style="width: 64%"></div><div class="thumb" style="left: 64%"></div></div>
+      </div>
+    </section>
+
+    <!-- Recents -->
+    <section class="card">
+      <div class="card-title" style="margin-bottom: var(--space-xs)">Últimas noches</div>
+      <div class="recent" style="--gel: var(--g12)"><span class="mini-gel"></span><span class="recent-num">G-12</span><span class="recent-name">Mar Luminoso</span><span class="recent-when">Anoche</span></div>
+      <div class="recent" style="--gel: var(--g10)"><span class="mini-gel"></span><span class="recent-num">G-10</span><span class="recent-name">Hora Dorada</span><span class="recent-when">Dom</span></div>
+      <div class="recent" style="--gel: var(--g04)"><span class="mini-gel"></span><span class="recent-num">G-04</span><span class="recent-name">Cortinas del Norte</span><span class="recent-when">Sáb</span></div>
+      <div class="recent" style="--gel: var(--g16)"><span class="mini-gel"></span><span class="recent-num">G-16</span><span class="recent-name">Lámpara de Lava</span><span class="recent-when">Jue</span></div>
+      <div class="recent" style="--gel: var(--g14)"><span class="mini-gel"></span><span class="recent-num">G-14</span><span class="recent-name">Noche Buena</span><span class="recent-when">Mié</span></div>
+    </section>
+  </div>
+</div>
+
+<div class="floating-bar">
+  <button class="mode-btn" data-mode="light" aria-label="Modo claro"><i class="ph-bold ph-sun"></i> Claro</button>
+  <button class="mode-btn" data-mode="dark" aria-label="Modo oscuro"><i class="ph-bold ph-moon"></i> Oscuro</button>
+</div>
+
+<script>
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.documentElement.dataset.theme = btn.dataset.mode;
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+  document.querySelector(`.mode-btn[data-mode="${document.documentElement.dataset.theme}"]`)?.classList.add('active');
+  document.querySelectorAll('a').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+</script>
+</body>
+</html>

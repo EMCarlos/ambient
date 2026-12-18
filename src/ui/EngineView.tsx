@@ -1,23 +1,27 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { engine } from '@/engine/renderer/engine'
+import { engine, type EngineViewMode } from '@/engine/renderer/engine'
 import { useStore } from '@/store'
 import { KitchenBackdrop } from './KitchenBackdrop'
 
-/** Hosts the singleton WebGL canvas. Optionally shows the demo backdrop beneath it (screen blend, like a real projector). */
-export function EngineView({ className = '', children, fit = 'aspect' }: { className?: string; children?: ReactNode; fit?: 'aspect' | 'fill' }) {
+/**
+ * Hosts the singleton WebGL canvas. `flat` shows the projector output (over the demo backdrop when the
+ * profile has one, screen-blended like a real projector); `room` shows it landing in a 3D kitchen.
+ */
+export function EngineView({ className = '', children, fit = 'aspect', view = 'flat' }: { className?: string; children?: ReactNode; fit?: 'aspect' | 'fill'; view?: EngineViewMode }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const output = useStore((s) => s.profile.output)
   const backdrop = useStore((s) => s.profile.backdrop)
   const backdropId = useStore((s) => s.profile.backdropId)
   const status = useStore((s) => s.engineStatus)
 
-  useEffect(() => (hostRef.current ? engine.attach(hostRef.current) : undefined), [])
+  useEffect(() => (hostRef.current ? engine.attach(hostRef.current, view) : undefined), [view])
 
-  const style = fit === 'aspect' ? { aspectRatio: `${output.width} / ${output.height}` } : undefined
+  const style = fit === 'aspect' ? { aspectRatio: view === 'room' ? '3 / 2' : `${output.width} / ${output.height}` } : undefined
+  const flatBackdrop = backdrop && view === 'flat'
   return (
-    <div className={`relative overflow-hidden bg-black ${className}`} style={style} data-testid="engine-view">
-      {backdrop && <KitchenBackdrop variant={backdropId ?? 'kitchen'} />}
-      <div ref={hostRef} className="absolute inset-0" style={backdrop ? { mixBlendMode: 'screen' } : undefined} />
+    <div className={`relative overflow-hidden bg-black ${className}`} style={style} data-testid="engine-view" data-view={view}>
+      {flatBackdrop && <KitchenBackdrop variant={backdropId ?? 'kitchen'} />}
+      <div ref={hostRef} className="absolute inset-0" style={flatBackdrop ? { mixBlendMode: 'screen' } : undefined} />
       {status === 'unsupported' && <EngineMessage title="WebGL 2 no disponible" text="Este navegador no puede ejecutar los visuales. Prueba con Safari reciente o Chrome." />}
       {status === 'error' && <EngineMessage title="No se pudo iniciar el motor" text="Recarga la página. Si persiste, reinicia el navegador." />}
       {status === 'lost' && <EngineMessage title="Recuperando la gráfica…" text="El navegador liberó la GPU. Se restaurará solo." />}
@@ -28,9 +32,9 @@ export function EngineView({ className = '', children, fit = 'aspect' }: { class
 
 function EngineMessage({ title, text }: { title: string; text: string }) {
   return (
-    <div role="alert" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-ink-950/90 p-6 text-center">
+    <div role="alert" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-bg/90 p-6 text-center">
       <div className="font-display text-lg">{title}</div>
-      <p className="max-w-xs text-sm text-ink-300">{text}</p>
+      <p className="max-w-xs text-sm text-text-2">{text}</p>
     </div>
   )
 }

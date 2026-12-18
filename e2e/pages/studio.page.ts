@@ -50,7 +50,7 @@ export class StudioPage {
   }
 
   async expectSurfaceCount(n: number) {
-    await expect(this.root.getByText(`· ${n} superficies`)).toBeVisible()
+    await expect(this.root.getByText(`, ${n} superficies`)).toBeVisible()
   }
 
   async center(locator: Locator) {

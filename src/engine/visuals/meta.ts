@@ -26,7 +26,18 @@ export const VISUALS: VisualMeta[] = [
 export const VISUAL_BY_ID = new Map(VISUALS.map((v) => [v.id, v]))
 export const DEFAULT_VISUAL_ID = 'liquid-dreams'
 
-export const CATEGORY_LABELS: Record<string, string> = { organic: 'Orgánico', geometric: 'Geométrico', ambient: 'Ambiente', ascii: 'ASCII', media: 'Mis archivos' }
+export const CATEGORY_LABELS: Record<string, string> = { organic: 'Orgánico', geometric: 'Geométrico', ambient: 'Ambiente', ascii: 'Letras', media: 'Mis archivos' }
+
+/** Swatchbook catalog number for a visual, e.g. `G-07`; uploaded media share the `M` series. */
+export function gelNumber(id: string): string {
+  const i = VISUALS.findIndex((v) => v.id === id)
+  return i < 0 ? 'M-01' : `G-${String(i + 1).padStart(2, '0')}`
+}
+
+/** The gel tint a visual lays over the room: its dominant swatch colour. */
+export function gelTint(id: string): string {
+  return VISUAL_BY_ID.get(id)?.swatch[0] ?? '#4a7dff'
+}
 
 export function resolveParams(id: string, overrides?: Partial<VisualParams>): VisualParams {
   return { ...BASE_PARAMS, ...VISUAL_BY_ID.get(id)?.defaults, ...overrides }

@@ -22,7 +22,7 @@ export function ParamsSheet({ visualId, onClose }: { visualId: string | null; on
       {keys.map((k) =>
         k === 'palette' ? (
           <div key={k} className="space-y-2">
-            <div className="text-sm text-ink-300">Paleta</div>
+            <div className="text-sm text-text-2">Paleta</div>
             <Segmented label="Paleta" value={Math.round(params.palette)} options={PALETTE_NAMES.map((n, i) => ({ value: i, label: n }))} onChange={(v) => set(id, { palette: v })} />
           </div>
         ) : (

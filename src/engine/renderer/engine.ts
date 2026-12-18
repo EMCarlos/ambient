@@ -4,8 +4,11 @@ import { VisualEngine } from '@/engine/visuals/engine'
 import { useStore } from '@/store'
 import { audioReactive } from '@/engine/audio/audioReactive'
 import { ProjectionRenderer } from './projection'
+import { RoomRenderer } from './room'
 import { Governor, QUALITY } from './quality'
 import type { Surface } from '@/engine/mapping/types'
+
+export type EngineViewMode = 'flat' | 'room'
 
 export function supportsWebGL2(): boolean {
   try {
@@ -24,6 +27,8 @@ class Engine {
   private renderer: THREE.WebGLRenderer | null = null
   private visuals: VisualEngine | null = null
   private projection: ProjectionRenderer | null = null
+  private room: RoomRenderer | null = null
+  private view: EngineViewMode = 'flat'
   private host: HTMLElement | null = null
   private ro: ResizeObserver | null = null
   private raf = 0
@@ -53,12 +58,17 @@ class Engine {
       useStore.getState().setEngineStatus('ok')
       this.forceDraw = true
     })
+    this.canvas.addEventListener('pointerdown', (e) => { if (this.view === 'room') this.room?.pointerDown(e.clientX) })
+    this.canvas.addEventListener('pointermove', (e) => { if (this.view === 'room') this.room?.pointerMove(e.clientX, this.canvas.clientWidth) })
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) this.canvas.addEventListener(type, () => this.room?.pointerUp())
   }
 
-  /** Mounts the canvas inside `host` and starts the loop. Returns an unmount function. */
-  attach(host: HTMLElement): () => void {
+  /** Mounts the canvas inside `host` and starts the loop. `room` renders the 3D kitchen preview. Returns an unmount function. */
+  attach(host: HTMLElement, view: EngineViewMode = 'flat'): () => void {
     this.init()
     this.host = host
+    this.view = view
+    this.canvas.style.touchAction = view === 'room' ? 'pan-y' : 'none'
     host.appendChild(this.canvas)
     this.ro?.disconnect()
     this.ro = new ResizeObserver(() => { this.forceDraw = true })
@@ -84,6 +94,7 @@ class Engine {
       this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
       this.visuals = new VisualEngine(this.renderer, (id) => useStore.getState().setToast(`El visual “${id}” no pudo compilar; se usa uno de respaldo.`))
       this.projection = new ProjectionRenderer(this.renderer)
+      this.room = new RoomRenderer()
       store.setEngineStatus('ok')
     } catch {
       store.setEngineStatus('error')
@@ -178,6 +189,8 @@ class Engine {
     }
 
     const showCal = st.screen === 'studio' || st.screen === 'onboarding'
+    const room = this.view === 'room' ? this.room : null
+    if (room) room.sync(profile.surfaces, aspect)
     this.projection.render(
       {
         surfaces: profile.surfaces,
@@ -189,9 +202,11 @@ class Engine {
         borders: showCal && st.calibration.borders && st.studioMode === 'edit',
         blackout,
       },
-      this.canvas.width,
-      this.canvas.height,
+      room ? room.target.width : this.canvas.width,
+      room ? room.target.height : this.canvas.height,
+      room?.target ?? null,
     )
+    if (room) room.render(this.renderer, this.canvas.width, this.canvas.height, now / 1000, !blackout)
 
     // governor + fps meter
     const frameMs = performance.now() - t0

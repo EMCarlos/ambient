@@ -98,13 +98,13 @@ export function StageOverlay({ selectedVertex, onSelectVertex }: { selectedVerte
       onPointerUp={onUp}
       onPointerCancel={onUp}
     >
-      <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full">
+      <svg aria-hidden viewBox="0 0 1 1" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full">
         {surfaces.map((s) => (
           <polygon
             key={s.id}
             points={s.vertices.map((v) => `${v.x},${v.y}`).join(' ')}
             fill={s.id === selectedId && edit ? 'rgba(255,122,69,0.14)' : 'transparent'}
-            stroke={s.id === selectedId ? '#ff7a45' : 'rgba(255,255,255,0.35)'}
+            stroke={s.id === selectedId ? '#4a7dff' : 'rgba(244,237,228,0.35)'}
             strokeWidth={s.id === selectedId ? 2 : 1}
             strokeDasharray={s.visible ? undefined : '4 3'}
             vectorEffect="non-scaling-stroke"
@@ -121,7 +121,7 @@ export function StageOverlay({ selectedVertex, onSelectVertex }: { selectedVerte
             className="pointer-events-none absolute grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center"
             style={{ left: pct(v.x), top: pct(v.y) }}
           >
-            <span className={`block rounded-full border-2 border-ember-500 bg-ink-950/80 ${selectedVertex === i ? 'size-5 bg-ember-500' : 'size-4'}`} />
+            <span className={`block rounded-full border-2 border-steel bg-bg/80 ${selectedVertex === i ? 'size-5 bg-steel' : 'size-4'}`} />
           </span>
         ))}
       {loupe && <Loupe at={loupe.at} target={loupe.target} surface={selected} aspect={aspect} />}
@@ -133,10 +133,10 @@ function SurfaceTag({ surface, index }: { surface: Surface; index: number }) {
   const bb = boundingBox(surface.vertices)
   return (
     <span
-      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[11px] text-ink-100"
+      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[11px] text-text-1"
       style={{ left: pct((bb.minX + bb.maxX) / 2), top: pct((bb.minY + bb.maxY) / 2) }}
     >
-      {index}{surface.mask ? ' · M' : ''}
+      {index}{surface.mask ? ' máscara' : ''}
     </span>
   )
 }
@@ -148,16 +148,16 @@ function Loupe({ at, target, surface, aspect }: { at: Vec2; target: Vec2; surfac
   const flip = at.y < 0.28
   return (
     <div
-      className="pointer-events-none absolute z-20 overflow-hidden rounded-full border-2 border-ember-500 bg-ink-950/90"
+      className="pointer-events-none absolute z-20 overflow-hidden rounded-full border-2 border-steel bg-bg/90"
       style={{ width: size, height: size, left: `calc(${pct(at.x)} - ${size / 2}px)`, top: `calc(${pct(at.y)} + ${flip ? 56 : -(size + 56)}px)` }}
       data-testid="loupe"
     >
-      <svg viewBox={`${target.x - 0.1 / zoom * aspect} ${target.y - 0.1 / zoom} ${0.2 / zoom * aspect} ${0.2 / zoom}`} className="size-full">
-        {surface && <polygon points={surface.vertices.map((v) => `${v.x},${v.y}`).join(' ')} fill="rgba(255,122,69,0.25)" stroke="#ff7a45" strokeWidth={0.004} />}
+      <svg aria-hidden viewBox={`${target.x - 0.1 / zoom * aspect} ${target.y - 0.1 / zoom} ${0.2 / zoom * aspect} ${0.2 / zoom}`} className="size-full">
+        {surface && <polygon points={surface.vertices.map((v) => `${v.x},${v.y}`).join(' ')} fill="rgba(74,125,255,0.25)" stroke="#4a7dff" strokeWidth={0.004} />}
       </svg>
-      <span className="absolute top-1/2 left-0 h-px w-full bg-ink-100/60" />
-      <span className="absolute top-0 left-1/2 h-full w-px bg-ink-100/60" />
-      <span className="absolute bottom-1 left-0 w-full text-center font-mono text-[10px] text-ink-100 tabular">
+      <span className="absolute top-1/2 left-0 h-px w-full bg-text-1/60" />
+      <span className="absolute top-0 left-1/2 h-full w-px bg-text-1/60" />
+      <span className="absolute bottom-1 left-0 w-full text-center font-mono text-[11px] text-text-1 tabular">
         {(target.x * 100).toFixed(1)}, {(target.y * 100).toFixed(1)}
       </span>
     </div>

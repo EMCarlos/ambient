@@ -12,8 +12,8 @@ type Mode = 'airplay' | 'receiver' | 'hdmi'
 
 const Step = ({ n, children }: { n: number; children: ReactNode }) => (
   <li className="flex gap-3">
-    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink-700 font-mono text-sm">{n}</span>
-    <span className="pt-0.5 text-[15px] text-ink-100">{children}</span>
+    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-3 font-mono text-sm">{n}</span>
+    <span className="pt-0.5 text-[15px] text-text-1">{children}</span>
   </li>
 )
 
@@ -43,7 +43,7 @@ export function ConnectSheet({ open, onClose, onDisconnect }: { open: boolean; o
 
       {mode === 'airplay' && (
         <div className="space-y-4">
-          <p className="flex items-center gap-2 text-ink-300"><Cast size={18} /> Duplicar pantalla de iOS. La web no puede iniciar ni detectar esta conexión: tú la haces desde el iPhone.</p>
+          <p className="flex items-center gap-2 text-text-2"><Cast size={18} /> Duplicar pantalla de iOS. La web no puede iniciar ni detectar esta conexión: tú la haces desde el iPhone.</p>
           <ol className="space-y-3">
             <Step n={1}>Conecta el proyector y el iPhone a la <b>misma red Wi-Fi</b>.</Step>
             <Step n={2}>En el proyector abre la app <b>AirPlay</b> o <b>AirPin</b> (o pulsa el botón AirPlay del control remoto).</Step>
@@ -51,21 +51,21 @@ export function ConnectSheet({ open, onClose, onDisconnect }: { open: boolean; o
             <Step n={4}>Toca <b>Duplicar pantalla</b> y elige el nombre de tu proyector.</Step>
             <Step n={5}>Vuelve a AMBIENT, toca <b>Proyectar</b> y gira el iPhone en horizontal.</Step>
           </ol>
-          <p className="rounded-control bg-ink-800 p-3 text-sm text-ink-300">Mientras dura el espejo, lo que ves en el iPhone es lo que se proyecta. Activa un Foco (No molestar) para que no aparezcan notificaciones en la pared.</p>
+          <p className="rounded-control bg-surface-2 p-3 text-sm text-text-2">Mientras dura el espejo, lo que ves en el iPhone es lo que se proyecta. Activa un Foco (No molestar) para que no aparezcan notificaciones en la pared.</p>
           <Button variant="primary" block onClick={() => { onClose(); go('projection') }}>Ir al modo proyección</Button>
         </div>
       )}
 
       {mode === 'receiver' && (
         <div className="space-y-4">
-          <p className="flex items-center gap-2 text-ink-300"><Tv size={18} /> El proyector dibuja los visuales por su cuenta; el iPhone solo envía ajustes. Necesita un navegador en el proyector.</p>
+          <p className="flex items-center gap-2 text-text-2"><Tv size={18} /> El proyector dibuja los visuales por su cuenta; el iPhone solo envía ajustes. Necesita un navegador en el proyector.</p>
           <ol className="space-y-3">
-            <Step n={1}>En el navegador del proyector abre esta misma web y entra en <b>Ajustes → Abrir receptor</b> (o añade <code className="font-mono text-ember-300">#/receiver</code> a la dirección).</Step>
+            <Step n={1}>En el navegador del proyector abre esta misma web y entra en <b>Ajustes → Abrir receptor</b> (o añade <code className="font-mono text-amber-soft">#/receiver</code> a la dirección).</Step>
             <Step n={2}>Verás un <b>código de 6 caracteres</b> y un QR.</Step>
             <Step n={3}>Escríbelo aquí o escanea el QR con la cámara del iPhone.</Step>
           </ol>
           <label className="block">
-            <span className="text-sm text-ink-300">Código del proyector</span>
+            <span className="text-sm text-text-2">Código del proyector</span>
             <input
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
@@ -75,7 +75,7 @@ export function ConnectSheet({ open, onClose, onDisconnect }: { open: boolean; o
               autoCorrect="off"
               spellCheck={false}
               data-testid="pair-code"
-              className="mt-1 min-h-14 w-full rounded-control border border-ink-700 bg-ink-800 px-4 text-center font-mono text-2xl tracking-[0.3em] uppercase"
+              className="mt-1 min-h-14 w-full rounded-control border border-line bg-surface-2 px-4 text-center font-mono text-2xl tracking-[0.3em] uppercase"
               placeholder="ABC234"
             />
           </label>
@@ -91,7 +91,7 @@ export function ConnectSheet({ open, onClose, onDisconnect }: { open: boolean; o
 
       {mode === 'hdmi' && (
         <div className="space-y-4">
-          <p className="flex items-center gap-2 text-ink-300"><Cable size={18} /> La opción más estable y sin latencia. AMBIENT no puede detectar el cable desde la web: lo sabrás porque la imagen aparece en la pared.</p>
+          <p className="flex items-center gap-2 text-text-2"><Cable size={18} /> La opción más estable y sin latencia. AMBIENT no puede detectar el cable desde la web: lo sabrás porque la imagen aparece en la pared.</p>
           <ol className="space-y-3">
             <Step n={1}>Usa un adaptador <b>USB-C a HDMI</b> (iPhone 15 o posterior) con un cable HDMI.</Step>
             <Step n={2}>En el proyector cambia la fuente a <b>HDMI</b>.</Step>
@@ -100,9 +100,9 @@ export function ConnectSheet({ open, onClose, onDisconnect }: { open: boolean; o
         </div>
       )}
 
-      <details className="rounded-control bg-ink-800 p-3 text-sm">
-        <summary className="min-h-11 cursor-pointer py-2 text-ink-100">Solución de problemas</summary>
-        <ul className="list-disc space-y-2 pl-5 pb-2 text-ink-300">
+      <details className="rounded-control bg-surface-2 p-3 text-sm">
+        <summary className="min-h-11 cursor-pointer py-2 text-text-1">Solución de problemas</summary>
+        <ul className="list-disc space-y-2 pl-5 pb-2 text-text-2">
           <li>El proyector no aparece en “Duplicar pantalla”: ambos deben estar en la misma red y sin “aislamiento de clientes” en el router.</li>
           <li>Imagen con franjas negras: el mapping se calibra sobre una salida 16:9; usa el iPhone en horizontal o cambia el formato en Ajustes.</li>
           <li>Imagen deformada: desactiva el <b>keystone automático</b> del proyector, que distorsiona el mapping.</li>
@@ -118,12 +118,12 @@ function ConnStatus() {
   const c = useConnection()
   if (c.role !== 'controller' && c.status === 'idle') return null
   const label = { idle: 'Sin conexión', connecting: 'Conectando…', connected: 'Conectado', reconnecting: 'Reconectando…', disconnected: 'Desconectado', failed: 'Falló la conexión' }[c.status]
-  const tone = c.status === 'connected' ? 'text-ok' : c.status === 'failed' || c.status === 'disconnected' ? 'text-danger' : 'text-warn'
+  const tone = c.status === 'connected' ? 'text-cyan' : c.status === 'failed' || c.status === 'disconnected' ? 'text-danger' : 'text-warn'
   return (
-    <div role="status" className="rounded-control bg-ink-800 p-3 text-sm" data-testid="conn-status">
-      <div className={tone}>{label}{c.latencyMs != null && c.status === 'connected' ? ` · ${c.latencyMs} ms` : ''}</div>
-      {c.error && <div className="mt-1 text-ink-300">{c.error}</div>}
-      {c.transfer && <div className="mt-1 text-ink-300">Enviando “{c.transfer.name}” {Math.round(c.transfer.progress * 100)}%</div>}
+    <div role="status" className="rounded-control bg-surface-2 p-3 text-sm" data-testid="conn-status">
+      <div className={tone}>{label}{c.latencyMs != null && c.status === 'connected' ? `, ${c.latencyMs} ms` : ''}</div>
+      {c.error && <div className="mt-1 text-text-2">{c.error}</div>}
+      {c.transfer && <div className="mt-1 text-text-2">Enviando “{c.transfer.name}” {Math.round(c.transfer.progress * 100)}%</div>}
     </div>
   )
 }

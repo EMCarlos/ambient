@@ -100,9 +100,9 @@ export class ProjectionRenderer {
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {}
 
-  render(f: ProjectionFrame, canvasW: number, canvasH: number) {
+  render(f: ProjectionFrame, canvasW: number, canvasH: number, target: THREE.WebGLRenderTarget | null = null) {
     const r = this.renderer
-    r.setRenderTarget(null)
+    r.setRenderTarget(target)
     r.setScissorTest(false)
     r.setViewport(0, 0, canvasW, canvasH)
     r.setClearColor(0x000000, 1)
@@ -137,6 +137,7 @@ export class ProjectionRenderer {
     }
     r.render(this.scene, this.camera)
     r.setScissorTest(false)
+    if (target) r.setRenderTarget(null)
   }
 
   private sync(s: Surface, f: ProjectionFrame, _index: number): SurfaceDraw | null {

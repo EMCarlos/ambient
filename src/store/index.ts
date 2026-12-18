@@ -14,7 +14,10 @@ import { resolveParams } from '@/engine/visuals/meta'
 import type { VisualParams } from '@/engine/visuals/types'
 import { DEFAULT_SETTINGS, type Calibration, type EngineStatus, type MediaInfo, type Pattern, type Screen, type Settings } from './types'
 
+export interface ToastAction { label: string; run: () => void }
+
 const history = new History<Surface[]>(50)
+const pendingMediaDeletes = new Map<string, ReturnType<typeof setTimeout>>()
 const clone = <T,>(v: T): T => structuredClone(v)
 
 export interface AppStore {
@@ -34,13 +37,14 @@ export interface AppStore {
   calibration: Calibration
   fps: number
   toast: string | null
+  toastAction: ToastAction | null
   sleepAt: number | null
   sleepMinutes: number
   startSleep: (minutes: number | null) => void
 
   hydrate: () => Promise<void>
   go: (screen: Screen) => void
-  setToast: (msg: string | null) => void
+  setToast: (msg: string | null, action?: ToastAction) => void
   setEngineStatus: (s: EngineStatus) => void
   setFps: (n: number) => void
   patchSettings: (p: Partial<Settings>) => void
@@ -122,6 +126,7 @@ export const useStore = create<AppStore>((set, get) => {
     calibration: { pattern: 'none', borders: true, ids: true },
     fps: 0,
     toast: null,
+    toastAction: null,
     sleepAt: null,
     sleepMinutes: 0,
     startSleep: (minutes) => set({ sleepAt: minutes ? Date.now() + minutes * 60_000 : null, sleepMinutes: minutes ?? 0 }),
@@ -147,7 +152,7 @@ export const useStore = create<AppStore>((set, get) => {
     },
 
     go: (screen) => set({ screen }),
-    setToast: (toast) => set({ toast }),
+    setToast: (toast, action) => set({ toast, toastAction: action ?? null }),
     setEngineStatus: (engineStatus) => set({ engineStatus }),
     setFps: (fps) => set({ fps }),
     patchSettings(p) {
@@ -183,10 +188,22 @@ export const useStore = create<AppStore>((set, get) => {
     removeProfile(id) {
       const { profiles } = get()
       if (profiles.length <= 1) return
+      const removed = profiles.find((p) => p.id === id)
+      const wasActive = get().profile.id === id
       const rest = profiles.filter((p) => p.id !== id)
       set({ profiles: rest })
       void deleteProfile(id)
-      if (get().profile.id === id) get().selectProfile(rest[0]!.id)
+      if (wasActive) get().selectProfile(rest[0]!.id)
+      if (removed) {
+        get().setToast(`Perfil “${removed.name}” eliminado.`, {
+          label: 'Deshacer',
+          run: () => {
+            set((s) => ({ profiles: [...s.profiles, removed].sort((a, b) => a.createdAt - b.createdAt) }))
+            void saveProfile(removed)
+            if (wasActive) get().selectProfile(removed.id)
+          },
+        })
+      }
     },
     exportProfile: () => serializeProfile(get().profile),
     importProfile(text) {
@@ -295,9 +312,23 @@ export const useStore = create<AppStore>((set, get) => {
       return info
     },
     async removeMedia(id) {
-      await deleteMedia(id)
+      const removed = get().media.find((m) => m.id === id)
+      const wasActive = get().profile.visualId === `media:${id}`
       set((s) => ({ media: s.media.filter((m) => m.id !== id) }))
-      if (get().profile.visualId === `media:${id}`) get().setVisual('liquid-dreams')
+      if (wasActive) get().setVisual('liquid-dreams')
+      clearTimeout(pendingMediaDeletes.get(id))
+      pendingMediaDeletes.set(id, setTimeout(() => { pendingMediaDeletes.delete(id); void deleteMedia(id) }, 6000))
+      if (removed) {
+        get().setToast(`“${removed.name}” eliminado.`, {
+          label: 'Deshacer',
+          run: () => {
+            clearTimeout(pendingMediaDeletes.get(id))
+            pendingMediaDeletes.delete(id)
+            set((s) => ({ media: [...s.media, removed] }))
+            if (wasActive) get().setVisual(`media:${id}`)
+          },
+        })
+      }
     },
   }
 })

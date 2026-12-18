@@ -31,13 +31,13 @@ export function CalibrationSheet({ open, onClose }: { open: boolean; onClose: ()
               role="radio"
               aria-checked={calibration.pattern === o.value}
               onClick={() => st().setPattern(o.value)}
-              className={`press min-h-11 rounded-control border text-sm ${calibration.pattern === o.value ? 'border-ember-500 bg-ember-500 text-ink-950' : 'border-ink-700 bg-ink-800'}`}
+              className={`press min-h-11 rounded-control border text-sm ${calibration.pattern === o.value ? 'border-amber bg-amber-tint font-semibold text-amber-soft' : 'border-line bg-surface-2'}`}
             >
               {o.label}
             </button>
           ))}
         </div>
-        <p className="text-sm text-ink-300">Con rojo, verde, azul y blanco compruebas el color real de la pared y el alineado de cada borde.</p>
+        <p className="text-sm text-text-2">Con rojo, verde, azul y blanco compruebas el color real de la pared y el alineado de cada borde.</p>
       </Section>
 
       <Section title="Guías">
@@ -61,13 +61,13 @@ export function CalibrationSheet({ open, onClose }: { open: boolean; onClose: ()
               role="radio"
               aria-checked={presetId === p.id}
               onClick={() => st().setGradePreset(p.id)}
-              className={`press min-h-11 rounded-control border text-sm ${presetId === p.id ? 'border-ember-500 bg-ember-500 text-ink-950' : 'border-ink-700 bg-ink-800'}`}
+              className={`press min-h-11 rounded-control border text-sm ${presetId === p.id ? 'border-amber bg-amber-tint font-semibold text-amber-soft' : 'border-line bg-surface-2'}`}
             >
               {p.name}
             </button>
           ))}
         </div>
-        <p className="text-sm text-ink-300">{GRADE_PRESETS.find((p) => p.id === presetId)?.hint}</p>
+        <p className="text-sm text-text-2">{GRADE_PRESETS.find((p) => p.id === presetId)?.hint}</p>
         <p className="text-sm text-warn">{LUMEN_NOTE}</p>
       </Section>
     </Sheet>
