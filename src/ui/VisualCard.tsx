@@ -23,7 +23,7 @@ export function VisualCard({ id, selected, favorite, onSelect, onFavorite }: {
           <canvas ref={ref} className="size-full object-cover" aria-hidden />
         </span>
         <span className="mt-2 block px-1 text-[15px] leading-tight font-semibold">{meta.name}</span>
-        <span className={`mt-0.5 block px-1 pb-1 text-[13px] leading-snug ${selected ? 'text-text-1' : 'text-text-2'}`}>{selected ? 'Sobre tu cocina ahora' : meta.description}</span>
+        <span className={`mt-0.5 block px-1 pb-1 text-[13px] leading-snug ${selected ? 'text-text-1' : 'text-text-2'}`}>{selected ? 'Sobre tu cocina ahora' : meta.credit ? `De ${meta.credit.author}, ${meta.credit.license}` : meta.description}</span>
       </button>
       <button
         type="button"

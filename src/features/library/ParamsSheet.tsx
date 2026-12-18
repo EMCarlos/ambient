@@ -1,5 +1,5 @@
-import { RotateCcw } from 'lucide-react'
-import { resolveParams, VISUAL_BY_ID } from '@/engine/visuals/meta'
+import { ExternalLink, RotateCcw } from 'lucide-react'
+import { LICENSE_URL, resolveParams, VISUAL_BY_ID } from '@/engine/visuals/meta'
 import { PALETTE_NAMES, PARAM_SPECS, type ParamKey } from '@/engine/visuals/types'
 import { useStore } from '@/store'
 import { Button } from '@/ui/Button'
@@ -19,6 +19,15 @@ export function ParamsSheet({ visualId, onClose }: { visualId: string | null; on
 
   return (
     <Sheet open={visualId !== null} title={meta?.name ?? 'Archivo propio'} onClose={onClose}>
+      {meta?.credit && (
+        <div className="space-y-1 rounded-control border border-line bg-surface-1 p-3 text-sm" data-testid="credit-note">
+          <p className="text-text-1">Adaptación de “{meta.credit.work}”, de {meta.credit.author}.</p>
+          <p className="flex flex-wrap gap-x-4 gap-y-1">
+            <a href={meta.credit.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-amber-soft underline-offset-4 hover:underline">Ver el original <ExternalLink size={14} aria-hidden /></a>
+            <a href={LICENSE_URL[meta.credit.license]} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-text-2 underline-offset-4 hover:underline">Licencia {meta.credit.license}</a>
+          </p>
+        </div>
+      )}
       {keys.map((k) =>
         k === 'palette' ? (
           <div key={k} className="space-y-2">

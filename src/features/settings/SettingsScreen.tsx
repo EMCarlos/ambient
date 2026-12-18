@@ -7,7 +7,7 @@ import type { Quality } from '@/store/types'
 import { Button } from '@/ui/Button'
 import { Section, Segmented, Slider, Toggle } from '@/ui/Controls'
 import { buildPool } from '@/engine/visuals/selection'
-import { gelTint, VISUAL_BY_ID } from '@/engine/visuals/meta'
+import { gelNumber, gelTint, LICENSE_URL, VISUALS, VISUAL_BY_ID } from '@/engine/visuals/meta'
 
 const OUTPUTS = [
   { value: '1280x720', label: '16:9' },
@@ -146,6 +146,21 @@ export function SettingsScreen() {
         </div>
         <Toggle label="Reactivo al audio" hint="Usa el micrófono; no se graba nada" checked={settings.audioReactive} onChange={(v) => void toggleAudio(v)} />
         {micBusy && <p className="text-sm text-text-2"><Mic size={14} className="inline" /> Esperando permiso…</p>}
+      </Section>
+
+      <Section title="Créditos de las gelatinas Pro">
+        <p className="text-sm text-text-2">Estas gelatinas son adaptaciones de obras con licencia abierta. Se usan sin fines comerciales y con el crédito de sus autores.</p>
+        <ul className="space-y-2" data-testid="pro-credits">
+          {VISUALS.filter((v) => v.credit).map((v) => (
+            <li key={v.id} className="rounded-control border border-line bg-surface-1 px-4 py-2 text-sm">
+              <div className="text-text-1"><span className="font-display tabular" style={{ color: gelTint(v.id) }}>{gelNumber(v.id)}</span> {v.name}, adaptación de “{v.credit!.work}”, de {v.credit!.author}</div>
+              <div className="flex flex-wrap gap-x-4">
+                <a href={v.credit!.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-amber-soft underline-offset-4 hover:underline">Original en Shadertoy</a>
+                <a href={LICENSE_URL[v.credit!.license]} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-text-2 underline-offset-4 hover:underline">{v.credit!.license}</a>
+              </div>
+            </li>
+          ))}
+        </ul>
       </Section>
 
       <Section title="Conexión y ayuda">

@@ -88,14 +88,23 @@ describe('visual selection', () => {
   it('shuffle never repeats current', () => {
     for (let i = 0; i < 20; i++) expect(pickNext({ current: 'b', pool, shuffle: true, rng: () => Math.random() })).not.toBe('b')
   })
-  it('catalog has core, ASCII and extra visuals', () => {
-    expect(VISUALS).toHaveLength(17)
-    expect(buildPool({ playlist: [], favorites: [], favoritesOnly: false })).toHaveLength(17)
+  it('catalog has core, ASCII, extra and Pro visuals', () => {
+    expect(VISUALS).toHaveLength(23)
+    expect(buildPool({ playlist: [], favorites: [], favoritesOnly: false })).toHaveLength(23)
+  })
+  it('every Pro visual credits its author, license and source', () => {
+    const pro = VISUALS.filter((v) => v.category === 'pro')
+    expect(pro).toHaveLength(6)
+    for (const v of pro) {
+      expect(v.credit?.author).toBeTruthy()
+      expect(v.credit?.url).toMatch(/^https:\/\/www\.shadertoy\.com\/view\//)
+      expect(['CC BY-NC-SA 3.0', 'CC BY-NC-SA 4.0', 'MIT']).toContain(v.credit?.license)
+    }
   })
   it('playlist and favorites prioritize', () => {
     expect(buildPool({ playlist: ['aurora', 'nope'], favorites: [], favoritesOnly: false })).toEqual(['aurora'])
     expect(buildPool({ playlist: [], favorites: ['nebula'], favoritesOnly: true })).toEqual(['nebula'])
-    expect(buildPool({ playlist: [], favorites: [], favoritesOnly: true })).toHaveLength(17)
+    expect(buildPool({ playlist: [], favorites: [], favoritesOnly: true })).toHaveLength(23)
   })
   it('toggles favorites', () => {
     expect(toggleFavorite([], 'x')).toEqual(['x'])

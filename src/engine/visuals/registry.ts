@@ -23,6 +23,12 @@ const LOADERS: Record<string, Loader> = {
   'orejon-volador': async () => (await import('./shaders/elefante')).createElefanteFactory(),
   'lampara-de-lava': async () => (await import('./shaders/lampara')).createLamparaFactory(),
   danzantes: body(() => import('./shaders/danzantes')),
+  'niebla-viva': body(() => import('./shaders/pro/proteanClouds')),
+  eter: body(() => import('./shaders/pro/ether')),
+  'nido-de-estrellas': body(() => import('./shaders/pro/starNest')),
+  creacion: body(() => import('./shaders/pro/creation')),
+  'fuji-neon': body(() => import('./shaders/pro/cyberFuji')),
+  'mar-abierto': body(() => import('./shaders/pro/seascape')),
 }
 
 export async function loadVisualFactory(id: string): Promise<VisualFactory> {

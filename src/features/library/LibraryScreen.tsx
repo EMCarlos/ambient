@@ -12,6 +12,7 @@ const FILTERS = [
   { value: 'geometric', label: CATEGORY_LABELS.geometric },
   { value: 'ambient', label: CATEGORY_LABELS.ambient },
   { value: 'ascii', label: CATEGORY_LABELS.ascii },
+  { value: 'pro', label: CATEGORY_LABELS.pro },
   { value: 'fav', label: 'Favoritos' },
 ]
 

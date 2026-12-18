@@ -12,4 +12,9 @@ export class LibraryPage {
   card(id: string) {
     return this.page.getByTestId(`visual-${id}`)
   }
+
+  /** Category filter chip in the library, e.g. `Pro` or `Favoritos`. */
+  filter(label: string) {
+    return this.page.getByRole('radiogroup', { name: 'Categoría' }).getByRole('radio', { name: label, exact: true })
+  }
 }

@@ -1,7 +1,8 @@
-import type { VisualMeta, VisualParams } from './types'
+import type { VisualCredit, VisualMeta, VisualParams } from './types'
 import { BASE_PARAMS } from './types'
 
 const COMMON = ['speed', 'brightness', 'contrast', 'saturation', 'scale', 'intensity', 'complexity', 'direction', 'palette'] as const
+const PRO = ['speed', 'brightness', 'contrast', 'saturation', 'scale', 'intensity', 'complexity'] as const
 
 export const VISUALS: VisualMeta[] = [
   { id: 'liquid-dreams', name: 'Sueños Líquidos', category: 'organic', description: 'Fluidos psicodélicos multicolor que se funden sin parar.', params: [...COMMON], defaults: { scale: 1, complexity: 0.55 }, swatch: ['#ff5ea8', '#5b8cff'] },
@@ -21,12 +22,24 @@ export const VISUALS: VisualMeta[] = [
   { id: 'orejon-volador', name: 'Dumbo', category: 'ascii', description: 'Un elefantito de orejas enormes que vuela entre nubes y estrellas.', params: ['speed', 'brightness', 'contrast', 'saturation', 'scale', 'intensity', 'complexity'], defaults: { intensity: 0.9 }, swatch: ['#8fa8d6', '#ffb3c1'] },
   { id: 'lampara-de-lava', name: 'Lámpara de Lava', category: 'ascii', description: 'Burbujas de cera incandescente que suben y se funden en la penumbra.', params: ['speed', 'brightness', 'contrast', 'saturation', 'scale', 'intensity', 'complexity'], defaults: { intensity: 0.9 }, swatch: ['#ff5a1f', '#6a1fa8'] },
   { id: 'danzantes', name: 'Danzantes Rojos', category: 'ambient', description: 'Siluetas rojas que bailan sobre negro puro, ideales para paneles.', params: [...COMMON], defaults: { speed: 1 }, swatch: ['#d9140f', '#14080a'] },
+  { id: 'niebla-viva', name: 'Niebla Viva', category: 'pro', description: 'Un vuelo lento entre nubes volumétricas que cambian de color.', params: [...PRO], defaults: { complexity: 0.5 }, swatch: ['#e0a060', '#3a2a40'], credit: { work: 'Protean clouds', author: 'nimitz', license: 'CC BY-NC-SA 3.0', url: 'https://www.shadertoy.com/view/3l23Rh' } },
+  { id: 'eter', name: 'Éter', category: 'pro', description: 'Una forma líquida de luz que respira y se retuerce.', params: [...PRO], defaults: { speed: 0.8 }, swatch: ['#4ad0ff', '#ff9a5a'], credit: { work: 'Ether', author: 'nimitz', license: 'CC BY-NC-SA 3.0', url: 'https://www.shadertoy.com/view/MsjSW3' } },
+  { id: 'nido-de-estrellas', name: 'Nido de Estrellas', category: 'pro', description: 'Un viaje por un fractal de estrellas y polvo cósmico.', params: [...PRO], defaults: { complexity: 0.6 }, swatch: ['#7aa0ff', '#ffd27a'], credit: { work: 'Star Nest', author: 'Pablo Roman Andrioli (Kali)', license: 'MIT', url: 'https://www.shadertoy.com/view/XlfGRj' } },
+  { id: 'creacion', name: 'Creación', category: 'pro', description: 'Anillos de luz cromática que nacen del centro, un clásico del demoscene.', params: [...PRO], defaults: { speed: 0.6, intensity: 0.8 }, swatch: ['#ff3b3b', '#3b7bff'], credit: { work: 'Creation by Silexars', author: 'Danilo Guanabara', license: 'CC BY-NC-SA 4.0', url: 'https://www.shadertoy.com/view/XsXXDn' } },
+  { id: 'fuji-neon', name: 'Fuji Neón', category: 'pro', description: 'El monte Fuji al atardecer sobre una cuadrícula retro de los 80.', params: [...PRO], defaults: {}, swatch: ['#ff3fbf', '#ff8a1c'], credit: { work: 'Cyber Fuji 2020', author: 'kaiware007', license: 'CC BY-NC-SA 4.0', url: 'https://www.shadertoy.com/view/Wt33Wf' } },
+  { id: 'mar-abierto', name: 'Mar Abierto', category: 'pro', description: 'Olas en alta mar bajo un cielo claro, sin una sola textura.', params: [...PRO], defaults: { complexity: 0.5 }, swatch: ['#1d6fa0', '#cfe8ff'], credit: { work: 'Seascape', author: 'Alexander Alekseev (TDM)', license: 'CC BY-NC-SA 3.0', url: 'https://www.shadertoy.com/view/Ms2SD1' } },
 ]
 
 export const VISUAL_BY_ID = new Map(VISUALS.map((v) => [v.id, v]))
+
+export const LICENSE_URL: Record<VisualCredit['license'], string> = {
+  'CC BY-NC-SA 3.0': 'https://creativecommons.org/licenses/by-nc-sa/3.0/deed.es',
+  'CC BY-NC-SA 4.0': 'https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es',
+  MIT: 'https://opensource.org/license/mit',
+}
 export const DEFAULT_VISUAL_ID = 'liquid-dreams'
 
-export const CATEGORY_LABELS: Record<string, string> = { organic: 'Orgánico', geometric: 'Geométrico', ambient: 'Ambiente', ascii: 'Letras', media: 'Mis archivos' }
+export const CATEGORY_LABELS: Record<string, string> = { organic: 'Orgánico', geometric: 'Geométrico', ambient: 'Ambiente', ascii: 'Letras', pro: 'Pro', media: 'Mis archivos' }
 
 /** Swatchbook catalog number for a visual, e.g. `G-07`; uploaded media share the `M` series. */
 export function gelNumber(id: string): string {

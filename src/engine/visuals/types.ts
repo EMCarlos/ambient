@@ -1,4 +1,12 @@
-export type VisualCategory = 'organic' | 'geometric' | 'ambient' | 'ascii'
+export type VisualCategory = 'organic' | 'geometric' | 'ambient' | 'ascii' | 'pro'
+
+/** Attribution for a visual adapted from someone else's work. */
+export interface VisualCredit {
+  work: string
+  author: string
+  license: 'CC BY-NC-SA 3.0' | 'CC BY-NC-SA 4.0' | 'MIT'
+  url: string
+}
 
 export interface VisualParams {
   speed: number
@@ -27,6 +35,7 @@ export interface VisualMeta {
   defaults: Partial<VisualParams>
   /** Two-tone swatch for cards before the live preview mounts. */
   swatch: [string, string]
+  credit?: VisualCredit
 }
 
 export const PARAM_SPECS: Record<ParamKey, ParamSpec> = {

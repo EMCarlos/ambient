@@ -8,6 +8,7 @@ export class SettingsPage {
   readonly createProfile: Locator
   readonly lumenNote: Locator
   readonly darkWood: Locator
+  readonly proCredits: Locator
 
   constructor(readonly page: Page) {
     this.exportButton = page.getByRole('button', { name: 'Exportar' })
@@ -17,5 +18,6 @@ export class SettingsPage {
     this.createProfile = page.getByRole('button', { name: 'Crear', exact: true })
     this.lumenNote = page.getByText('no aumentan los lúmenes físicos')
     this.darkWood = page.getByRole('radio', { name: 'Dark Wood' })
+    this.proCredits = page.getByTestId('pro-credits').getByRole('listitem')
   }
 }
