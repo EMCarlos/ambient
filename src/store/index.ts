@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { createSurface, duplicateSurface, moveVertex, newId, translateSurface } from '@/engine/mapping/geometry'
 import { History } from '@/engine/mapping/history'
 import type { Surface, SurfaceKind, Vec2 } from '@/engine/mapping/types'
-import { createKitchenDemo, KITCHEN_DEMO_ID } from '@/profiles/kitchenDemo'
+import { createKitchenArt, createKitchenDemo, KITCHEN_ART_ID, KITCHEN_DEMO_ID } from '@/profiles/kitchenDemo'
 import { createProfile } from '@/profiles/factory'
 import { PRESET_BY_ID, type GradePresetId } from '@/profiles/presets'
 import { deleteMedia, deleteProfile, listMedia, listProfiles, saveMedia, saveProfile } from '@/profiles/repository'
@@ -133,6 +133,11 @@ export const useStore = create<AppStore>((set, get) => {
         const demo = createKitchenDemo()
         profiles = [demo, ...profiles]
         void saveProfile(demo)
+      }
+      if (!profiles.some((p) => p.id === KITCHEN_ART_ID)) {
+        const art = createKitchenArt()
+        profiles = [...profiles, art]
+        void saveProfile(art)
       }
       const media = await listMedia().catch(() => [] as MediaInfo[])
       const last = get().settings.lastProfileId

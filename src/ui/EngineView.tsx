@@ -8,6 +8,7 @@ export function EngineView({ className = '', children, fit = 'aspect' }: { class
   const hostRef = useRef<HTMLDivElement>(null)
   const output = useStore((s) => s.profile.output)
   const backdrop = useStore((s) => s.profile.backdrop)
+  const backdropId = useStore((s) => s.profile.backdropId)
   const status = useStore((s) => s.engineStatus)
 
   useEffect(() => (hostRef.current ? engine.attach(hostRef.current) : undefined), [])
@@ -15,7 +16,7 @@ export function EngineView({ className = '', children, fit = 'aspect' }: { class
   const style = fit === 'aspect' ? { aspectRatio: `${output.width} / ${output.height}` } : undefined
   return (
     <div className={`relative overflow-hidden bg-black ${className}`} style={style} data-testid="engine-view">
-      {backdrop && <KitchenBackdrop />}
+      {backdrop && <KitchenBackdrop variant={backdropId ?? 'kitchen'} />}
       <div ref={hostRef} className="absolute inset-0" style={backdrop ? { mixBlendMode: 'screen' } : undefined} />
       {status === 'unsupported' && <EngineMessage title="WebGL 2 no disponible" text="Este navegador no puede ejecutar los visuales. Prueba con Safari reciente o Chrome." />}
       {status === 'error' && <EngineMessage title="No se pudo iniciar el motor" text="Recarga la página. Si persiste, reinicia el navegador." />}

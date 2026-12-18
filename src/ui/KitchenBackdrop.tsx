@@ -1,5 +1,6 @@
 /** Original illustration of a dark kitchen, aligned to the Kitchen Demo surfaces (normalized 16:9 frame). */
-export function KitchenBackdrop() {
+export function KitchenBackdrop({ variant = 'kitchen' }: { variant?: 'kitchen' | 'art' }) {
+  if (variant === 'art') return <ArtBackdrop />
   return (
     <svg viewBox="0 0 160 90" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
       <defs>
@@ -26,6 +27,20 @@ export function KitchenBackdrop() {
       <rect x="16" y="70.2" width="112" height="10.8" rx="0.8" fill="url(#wood)" stroke="#0a0a0b" strokeWidth="0.5" />
       <rect x="68" y="74" width="12" height="1" fill="#6b5a4c" />
       <rect x="0" y="81" width="160" height="9" fill="#0c0c0e" />
+    </svg>
+  )
+}
+
+/** Dark wall with three frames that line up with the Kitchen Art surfaces. */
+function ArtBackdrop() {
+  const panels = ['32,19.8 54.4,18 56,66.6 33.6,69.3', '64,10.8 96,9 97.6,72 65.6,73.8', '107.2,25.2 140.8,23.4 142.4,46.8 108.8,48.6']
+  return (
+    <svg viewBox="0 0 160 90" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
+      <rect width="160" height="90" fill="#0b0b0d" />
+      <rect y="78" width="160" height="12" fill="#070708" />
+      {panels.map((points) => (
+        <polygon key={points} points={points} fill="#161619" stroke="#2a2a30" strokeWidth="0.5" />
+      ))}
     </svg>
   )
 }

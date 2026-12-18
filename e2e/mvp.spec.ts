@@ -11,17 +11,17 @@ test.describe('Criterios MVP', () => {
     await expect(home.profileSummary).toContainText('6 superficies')
   })
 
-  test('la biblioteca ofrece 13 visuales generados', async ({ app, library }) => {
+  test('la biblioteca ofrece 17 visuales generados', async ({ app, library }) => {
     await app.goTo('Visuales')
     await expect(library.heading).toBeVisible()
-    await expect(library.cards).toHaveCount(13)
-    await expect(library.card('lily-bloom')).toContainText('Lily Bloom ASCII')
+    await expect(library.cards).toHaveCount(17)
+    await expect(library.card('lily-bloom')).toContainText('Ramo de Lirios')
   })
 
   test('cambiar de visual no altera el mapping', async ({ home }) => {
-    await home.pickVisual('aurora', 'Aurora')
+    await home.pickVisual('aurora', 'Cortinas del Norte')
     await expect(home.profileSummary).toContainText('6 superficies')
-    await home.pickVisual('lily-bloom', 'Lily Bloom ASCII')
+    await home.pickVisual('lily-bloom', 'Ramo de Lirios')
     await expect(home.profileSummary).toContainText('6 superficies')
   })
 
@@ -178,7 +178,7 @@ test.describe('Onboarding', () => {
     await onboarding.save.click()
     await onboarding.next.click()
     await onboarding.expectStep(8)
-    await onboarding.root.getByRole('radio', { name: 'Aurora' }).click()
+    await onboarding.root.getByRole('radio', { name: 'Cortinas del Norte' }).click()
     await onboarding.next.click()
     await onboarding.expectStep(9)
     await onboarding.start.click()

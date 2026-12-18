@@ -45,6 +45,7 @@ export const profileSchema = z.object({
   gradePreset: z.enum(['standard', 'dark-wood', 'black-surface', 'bright-neon', 'white-surface', 'custom']),
   grade: gradeSchema,
   backdrop: z.boolean(),
+  backdropId: z.enum(['kitchen', 'art']).optional(),
   playback: z.object({
     autoplay: z.boolean(),
     intervalSec: z.number().min(5).max(3600),

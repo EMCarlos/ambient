@@ -26,3 +26,24 @@ export function createKitchenDemo(): Profile {
   })
   return p
 }
+
+export const KITCHEN_ART_ID = 'prof_kitchen_art'
+
+/** Three art panels on a dark wall: a layout of two tall quads and one wide quad, inspired by gallery-style kitchen scenes. */
+export function createKitchenArt(): Profile {
+  const quad = (name: string, v: [number, number][]) => createSurface('quad', name, v.map(([x, y]) => ({ x, y })))
+  return createProfile('Kitchen Art', {
+    id: KITCHEN_ART_ID,
+    createdAt: Date.now() + 1,
+    surfaces: [
+      quad('Panel izquierdo', [[0.2, 0.22], [0.34, 0.2], [0.35, 0.74], [0.21, 0.77]]),
+      quad('Panel central', [[0.4, 0.12], [0.6, 0.1], [0.61, 0.8], [0.41, 0.82]]),
+      quad('Panel derecho', [[0.67, 0.28], [0.88, 0.26], [0.89, 0.52], [0.68, 0.54]]),
+    ],
+    backdrop: true,
+    backdropId: 'art',
+    gradePreset: 'black-surface',
+    grade: structuredClone(PRESET_BY_ID.get('black-surface')!.grade),
+    visualId: 'danzantes',
+  })
+}

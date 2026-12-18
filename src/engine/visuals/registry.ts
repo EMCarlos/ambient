@@ -19,6 +19,10 @@ const LOADERS: Record<string, Loader> = {
   'zen-garden': body(() => import('./shaders/zenGarden')),
   bioluminescence: body(() => import('./shaders/bioluminescence')),
   'lily-bloom': async () => (await import('./shaders/lilyBloom')).createLilyFactory(),
+  'noche-buena': async () => (await import('./shaders/navidad')).createNavidadFactory(),
+  'orejon-volador': async () => (await import('./shaders/elefante')).createElefanteFactory(),
+  'lampara-de-lava': async () => (await import('./shaders/lampara')).createLamparaFactory(),
+  danzantes: body(() => import('./shaders/danzantes')),
 }
 
 export async function loadVisualFactory(id: string): Promise<VisualFactory> {

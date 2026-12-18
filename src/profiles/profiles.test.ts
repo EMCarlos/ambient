@@ -88,14 +88,14 @@ describe('visual selection', () => {
   it('shuffle never repeats current', () => {
     for (let i = 0; i < 20; i++) expect(pickNext({ current: 'b', pool, shuffle: true, rng: () => Math.random() })).not.toBe('b')
   })
-  it('catalog has 12 core visuals plus lily', () => {
-    expect(VISUALS).toHaveLength(13)
-    expect(buildPool({ playlist: [], favorites: [], favoritesOnly: false })).toHaveLength(13)
+  it('catalog has core, ASCII and extra visuals', () => {
+    expect(VISUALS).toHaveLength(17)
+    expect(buildPool({ playlist: [], favorites: [], favoritesOnly: false })).toHaveLength(17)
   })
   it('playlist and favorites prioritize', () => {
     expect(buildPool({ playlist: ['aurora', 'nope'], favorites: [], favoritesOnly: false })).toEqual(['aurora'])
     expect(buildPool({ playlist: [], favorites: ['nebula'], favoritesOnly: true })).toEqual(['nebula'])
-    expect(buildPool({ playlist: [], favorites: [], favoritesOnly: true })).toHaveLength(13)
+    expect(buildPool({ playlist: [], favorites: [], favoritesOnly: true })).toHaveLength(17)
   })
   it('toggles favorites', () => {
     expect(toggleFavorite([], 'x')).toEqual(['x'])
