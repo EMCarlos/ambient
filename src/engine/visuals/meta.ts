@@ -20,7 +20,7 @@ export const VISUALS: VisualMeta[] = [
   { id: 'noche-buena', name: 'Noche Buena', category: 'ascii', description: 'Un árbol de Navidad con luces que parpadean bajo la nieve.', params: ['speed', 'brightness', 'contrast', 'saturation', 'scale', 'intensity', 'complexity'], defaults: { intensity: 0.9 }, swatch: ['#1fa84a', '#e8333b'] },
   { id: 'orejon-volador', name: 'Dumbo', category: 'ascii', description: 'Un elefantito de orejas enormes que vuela entre nubes y estrellas.', params: ['speed', 'brightness', 'contrast', 'saturation', 'scale', 'intensity', 'complexity'], defaults: { intensity: 0.9 }, swatch: ['#8fa8d6', '#ffb3c1'] },
   { id: 'lampara-de-lava', name: 'Lámpara de Lava', category: 'ascii', description: 'Burbujas de cera incandescente que suben y se funden en la penumbra.', params: ['speed', 'brightness', 'contrast', 'saturation', 'scale', 'intensity', 'complexity'], defaults: { intensity: 0.9 }, swatch: ['#ff5a1f', '#6a1fa8'] },
-  { id: 'danzantes', name: 'Danzantes Rojos', category: 'ambient', description: 'Siluetas rojas que bailan sobre un fondo oscuro, ideales para paneles.', params: [...COMMON], defaults: { speed: 1 }, swatch: ['#d9140f', '#14080a'] },
+  { id: 'danzantes', name: 'Danzantes Rojos', category: 'ambient', description: 'Siluetas rojas que bailan sobre negro puro, ideales para paneles.', params: [...COMMON], defaults: { speed: 1 }, swatch: ['#d9140f', '#14080a'] },
 ]
 
 export const VISUAL_BY_ID = new Map(VISUALS.map((v) => [v.id, v]))

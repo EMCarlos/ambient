@@ -24,7 +24,6 @@ float dancer(vec2 p, float t, float seed) {
 }
 
 vec3 render(vec2 p, float t) {
-  vec3 bg = vec3(0.025, 0.02, 0.03) + 0.03 * fbm(p * 1.5 + t * 0.03);
   float d = 1e3;
   for (int i = 0; i < 5; i++) {
     float fi = float(i);
@@ -34,7 +33,6 @@ vec3 render(vec2 p, float t) {
     d = min(d, dancer((p - vec2(cx, cy)) / sz, t, hash11(fi + 5.0)) * sz);
   }
   float body = 1.0 - smoothstep(0.0, 0.012, d);
-  float glow = exp(-max(d, 0.0) * 9.0) * 0.35;
   vec3 red = mix(vec3(0.85, 0.08, 0.06), vec3(1.0, 0.3, 0.14), 0.5 + 0.5 * sin(t * 0.7 + p.x * 2.0));
-  return (bg + red * (body + glow)) * uIntensity;
+  return red * body * uIntensity;
 }`
