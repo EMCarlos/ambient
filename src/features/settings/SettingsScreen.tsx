@@ -83,7 +83,7 @@ export function SettingsScreen() {
               <li key={p.id} className={`flex items-center gap-2 rounded-control border p-1 pl-4 ${on ? 'border-amber bg-amber-tint' : 'border-line bg-surface-1'}`}>
                 <button type="button" className="press min-h-12 min-w-0 flex-1 text-left" onClick={() => st.selectProfile(p.id)} aria-pressed={on}>
                   <div className={`truncate font-semibold ${on ? 'text-amber-soft' : 'text-text-1'}`}>{p.name}</div>
-                  <div className="text-xs text-text-2">{p.surfaces.length} superficies{on ? ', en uso' : ''}</div>
+                  <div className={`text-xs ${on ? 'text-amber-soft' : 'text-text-2'}`}>{p.surfaces.length} superficies{on ? ', en uso' : ''}</div>
                 </button>
                 {profiles.length > 1 && <button type="button" aria-label={`Eliminar ${p.name}`} className="press flex size-11 items-center justify-center rounded-[11px] text-text-2 hover:text-danger" onClick={() => st.removeProfile(p.id)}><Trash2 size={18} /></button>}
               </li>

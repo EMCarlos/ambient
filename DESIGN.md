@@ -295,15 +295,15 @@ Inicio stacks: top bar (wordmark, profile chip), the room view capped at `min(34
 
 ## Elevation & Depth
 
-Depth is tonal: the booth steps from `bg` through three surfaces, each edged by a 1px hairline. Shadows are reserved for light and for the one thing that floats: an active gel throws a colored glow of its own tint (the gel transmits light onto the bench under it), and the toast floats over everything. The 3D room view is the real depth in the system: a Three.js kitchen in the booth's own browns (clear color `#0d0907`), with the projector beam and the current visual landing on the cabinets.
+Depth is tonal: the booth steps from `bg` through three surfaces, each edged by a 1px hairline. Shadows are reserved for light and for the one thing that floats: an active gel lifts on a neutral dark shadow and deepens its own tint, and the toast floats over everything. Colored glows were removed after the rendered detector flagged them as a dark-glow tell. The 3D room view is the real depth in the system: a Three.js kitchen in the booth's own browns (clear color `#0d0907`), with the projector beam and the current visual landing on the cabinets.
 
 ### Shadow Vocabulary
-- **Gel glow** (`box-shadow: 0 18px 44px -6px color-mix(in oklab, var(--gel) 75%, transparent)`): only on the active gel strip, library card, ambience option or media row.
+- **Gel lift** (`--shadow-lift: 0 16px 36px -10px rgb(0 0 0 / 0.8)`): only on the active gel strip, library card, ambience option or media row.
 - **Toast lift** (`box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.6)`, token `--shadow-toast`): the toast, the single floating message.
 - **Slider halo** (`box-shadow: 0 0 0 4px var(--color-thumb-halo)`): separates the cream thumb from a lit track.
 
 ### Named Rules
-**The Gels Transmit Rule.** Only light casts color. A glow belongs under an active gel; neutral surfaces never get drop shadows to look raised.
+**The Gels Transmit Rule.** Only light casts color, and the light lives in the 3D room and the visuals, not in UI shadows. An active gel lifts on a neutral shadow; neutral surfaces never get drop shadows to look raised.
 
 ## Shapes
 
@@ -373,7 +373,7 @@ A Well pill above the tab bar, seam edge and toast lift, with an optional amber 
 - **Don't** add eyebrow or kicker labels above titles, or tracked uppercase labels; hierarchy comes from width and weight.
 - **Don't** use JetBrains Mono for prose, titles, catalog numbers or times; it is for coordinates and technical readouts.
 - **Don't** lighten the booth past `surface-3` or introduce cool greys.
-- **Don't** give neutral surfaces drop shadows; only active gels glow and only the toast floats.
+- **Don't** give neutral surfaces drop shadows; only active gels lift and only the toast floats. No colored glow shadows.
 - **Don't** make the live indicator pulse or blink.
 
 ### Exceptions the build carries (not rules)
@@ -383,7 +383,7 @@ A Well pill above the tab bar, seam edge and toast lift, with an optional amber 
 ### Where the build differs from `gelatina-design`
 The code wins on each of these; update `design-model.yaml` to match before generating from it:
 - Visual tints come from each visual's first swatch color in `meta.ts`, not the YAML `visual_library` tints (most differ; G-07 Espiral Hipnótica is white in the build).
-- Selected gels glow and fill with their own tint and switch to Amber Ink text; the YAML specifies a 2px amber edge and no gel shadows.
+- Selected gels lift on a neutral shadow, fill with their own tint and keep Cream text (Amber Ink failed contrast on mid-tone tints); the YAML specifies a 2px amber edge and no gel shadows.
 - Cards and containers use 22px corners, not 10px; 10px is reserved for gels.
 - Stepped easing is `steps(2, end)`, not `steps(3, end)`; sheets glide on an expo-out tween instead of a stepped 180ms; there is no fan sway.
 - Primary buttons are 56 to 60px where it matters (YAML: 52px); the switch is 56 by 32 with an amber track (YAML: amber-wash track); the slider track is 4px (YAML: 6px); inputs are 44px on Tray (YAML: 48px on Well).

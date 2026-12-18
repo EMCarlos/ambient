@@ -7,7 +7,7 @@ const STYLES: Record<Variant, string> = {
   ghost: 'bg-surface-2 text-text-1 border border-line hover:border-line-strong',
   quiet: 'bg-transparent text-text-2 hover:text-text-1 hover:bg-surface-2',
   danger: 'bg-danger text-amber-ink font-bold hover:opacity-90',
-  connect: 'bg-cyan-tint text-cyan border border-cyan/45 font-semibold hover:border-cyan',
+  connect: 'bg-cyan-tint text-text-1 [&_svg]:text-cyan border border-cyan/45 font-semibold hover:border-cyan',
 }
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {

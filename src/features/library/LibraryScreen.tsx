@@ -87,7 +87,7 @@ export function LibraryScreen() {
             <div key={m.id} className="gel flex items-center justify-between gap-2 p-2 pl-4" data-on={on} style={{ '--gel': 'var(--color-steel)' } as CSSProperties}>
               <button type="button" className="press min-h-11 min-w-0 flex-1 pt-3 text-left" onClick={() => s().setVisual(`media:${m.id}`)} aria-pressed={on}>
                 <div className="truncate font-semibold">{m.name}</div>
-                <div className={`text-xs ${on ? 'text-amber-ink' : 'text-text-2'}`}>{m.type === 'video' ? 'Video' : 'Imagen'}, {(m.size / 1048576).toFixed(1).replace('.', ',')} MB</div>
+                <div className={`text-xs ${on ? 'text-text-1' : 'text-text-2'}`}>{m.type === 'video' ? 'Video' : 'Imagen'}, {(m.size / 1048576).toFixed(1).replace('.', ',')} MB</div>
               </button>
               <button type="button" aria-label={`Eliminar ${m.name}`} className="press flex size-11 items-center justify-center hover:text-danger" onClick={() => void s().removeMedia(m.id)}><Trash2 size={18} /></button>
             </div>
