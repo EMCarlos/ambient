@@ -1,0 +1,62 @@
+# AMBIENT
+
+PWA móvil de video mapping dinámico. Desde un iPhone controlas un proyector (pensado para el Magcubic/Aquanano HY320 Mini: Android 11, 1280×720, ~200 ANSI) y conviertes puertas, paredes y muebles en superficies de luz.
+
+Todo corre en el navegador, sin backend propio y con servicios gratuitos.
+
+## Qué incluye
+
+- **Mapping Studio**: superficies rectángulo, cuadrilátero y polígono; arrastre táctil de vértices con lupa, ajuste fino con D-pad (0,1 % / 1 %), imán a vértices y rejilla, deshacer/rehacer, modos Editar / Vista previa / Proyección.
+- **Motor de mapping**: homografía inversa por píxel en el fragment shader, máscaras, opacidad, brillo, saturación y tinte por superficie, modo continuo (un visual cruza todas las superficies) o independiente, coordenadas normalizadas y formato de salida estable.
+- **13 visuales originales** en GLSL (12 de la lista base + Lily Bloom ASCII) e importación de imágenes y videos MP4.
+- **Calibración**: rejilla, bordes, identificadores, patrones rojo/verde/azul/blanco, medidor de FPS.
+- **Perfiles** en IndexedDB con exportación e importación JSON validada (zod, esquema versionado) y perfil *Kitchen Demo*.
+- **Presets de superficie**: Standard, Dark Wood, Black Surface, Bright Neon, White Surface.
+- **Modo Receptor** con WebRTC (PeerJS): el proyector abre la web, muestra código y QR, y el iPhone se empareja.
+- **Onboarding** de 9 pasos en español, reiniciable desde Ajustes.
+- Reproducción automática, playlists, transiciones, temporizador de apagado, aleatorio, favoritos, bajo consumo, calidad gráfica, 30/60 FPS y reactivo al audio opcional.
+
+## Requisitos
+
+- Node 24 o superior
+- pnpm 11 o superior
+
+## Instalación y uso
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:5173
+pnpm build
+pnpm preview
+```
+
+## Pruebas y calidad
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test         # vitest: geometría, homografía, serialización, persistencia, selección
+pnpm exec playwright install chromium
+pnpm e2e          # Playwright con Page Object Model, proyectos iphone y desktop-chrome
+```
+
+Las pruebas del Modo Receptor usan el servidor de señalización público de PeerJS. Para omitirlas sin red: `SKIP_NETWORK_E2E=1 pnpm e2e`.
+
+## Despliegue
+
+El workflow `.github/workflows/deploy.yml` publica en GitHub Pages con `BASE_PATH=/ambient/`. Para otro dominio o repositorio, ajusta `BASE_PATH` (por ejemplo `/` en un dominio propio).
+
+## Limitaciones conocidas
+
+- **AirPlay no se puede iniciar ni detectar desde la web.** iOS exige que el usuario active *Duplicar pantalla* desde el Centro de control. AMBIENT lo guía paso a paso y lo declara como «no detectable desde la web». Tampoco detecta un cable HDMI.
+- **Safari/iOS**: el reactivo al audio pide permiso de micrófono; el bloqueo de pantalla del iPhone detiene la proyección. La web pide Wake Lock cuando el navegador lo permite.
+- **Modo Receptor** requiere un navegador moderno en el proyector con WebGL 2 y acceso a Internet en ambos dispositivos para la señalización. Redes muy restringidas pueden bloquear WebRTC.
+- **Brillo físico**: los presets de superficie optimizan la imagen, pero no aumentan los lúmenes del proyector. Sobre madera oscura o negro, la imagen será tenue.
+- El HY320 es un equipo de ~200 ANSI lúmenes: usa el espacio con poca luz ambiente.
+- Los videos importados se limitan a 150 MB y se guardan en IndexedDB; Safari puede liberar almacenamiento si el dispositivo se queda sin espacio.
+- Lily Bloom ASCII es una implementación original en GPU inspirada en el concepto de un ramo de lirios en ASCII; no copia código de terceros.
+
+## Documentación
+
+- [Arquitectura](docs/ARCHITECTURE.md)
+- [Guía manual de pasos que requieren tu intervención](GUIA-MANUAL.md)

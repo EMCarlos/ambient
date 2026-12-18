@@ -1,0 +1,35 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import { engine } from '@/engine/renderer/engine'
+import { useStore } from '@/store'
+import { KitchenBackdrop } from './KitchenBackdrop'
+
+/** Hosts the singleton WebGL canvas. Optionally shows the demo backdrop beneath it (screen blend, like a real projector). */
+export function EngineView({ className = '', children, fit = 'aspect' }: { className?: string; children?: ReactNode; fit?: 'aspect' | 'fill' }) {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const output = useStore((s) => s.profile.output)
+  const backdrop = useStore((s) => s.profile.backdrop)
+  const status = useStore((s) => s.engineStatus)
+
+  useEffect(() => (hostRef.current ? engine.attach(hostRef.current) : undefined), [])
+
+  const style = fit === 'aspect' ? { aspectRatio: `${output.width} / ${output.height}` } : undefined
+  return (
+    <div className={`relative overflow-hidden bg-black ${className}`} style={style} data-testid="engine-view">
+      {backdrop && <KitchenBackdrop />}
+      <div ref={hostRef} className="absolute inset-0" style={backdrop ? { mixBlendMode: 'screen' } : undefined} />
+      {status === 'unsupported' && <EngineMessage title="WebGL 2 no disponible" text="Este navegador no puede ejecutar los visuales. Prueba con Safari reciente o Chrome." />}
+      {status === 'error' && <EngineMessage title="No se pudo iniciar el motor" text="Recarga la página. Si persiste, reinicia el navegador." />}
+      {status === 'lost' && <EngineMessage title="Recuperando la gráfica…" text="El navegador liberó la GPU. Se restaurará solo." />}
+      {children}
+    </div>
+  )
+}
+
+function EngineMessage({ title, text }: { title: string; text: string }) {
+  return (
+    <div role="alert" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-ink-950/90 p-6 text-center">
+      <div className="font-display text-lg">{title}</div>
+      <p className="max-w-xs text-sm text-ink-300">{text}</p>
+    </div>
+  )
+}

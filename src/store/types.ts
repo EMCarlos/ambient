@@ -1,0 +1,45 @@
+import type { Profile } from '@/profiles/schema'
+import type { MediaInfo } from '@/profiles/repository'
+
+export type Quality = 'auto' | 'low' | 'medium' | 'high'
+export type Pattern = 'none' | 'grid' | 'red' | 'green' | 'blue' | 'white'
+export type Screen = 'home' | 'library' | 'studio' | 'settings' | 'projection' | 'receiver' | 'onboarding'
+export type EngineStatus = 'booting' | 'ok' | 'lost' | 'unsupported' | 'error'
+
+export interface Settings {
+  quality: Quality
+  fps: 30 | 60
+  lowPower: boolean
+  showFps: boolean
+  snapGrid: boolean
+  gridStep: number
+  snapVertices: boolean
+  favorites: string[]
+  favoritesOnly: boolean
+  onboardingDone: boolean
+  audioReactive: boolean
+  lastProfileId: string | null
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  quality: 'auto',
+  fps: 60,
+  lowPower: false,
+  showFps: false,
+  snapGrid: false,
+  gridStep: 0.05,
+  snapVertices: true,
+  favorites: [],
+  favoritesOnly: false,
+  onboardingDone: false,
+  audioReactive: false,
+  lastProfileId: null,
+}
+
+export interface Calibration {
+  pattern: Pattern
+  borders: boolean
+  ids: boolean
+}
+
+export type { Profile, MediaInfo }
