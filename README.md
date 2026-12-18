@@ -8,7 +8,7 @@ Todo corre en el navegador, sin backend propio y con servicios gratuitos.
 
 - **Mapping Studio**: superficies rectángulo, cuadrilátero y polígono; arrastre táctil de vértices con lupa, ajuste fino con D-pad (0,1 % / 1 %), imán a vértices y rejilla, deshacer/rehacer, modos Editar / Vista previa / Proyección.
 - **Motor de mapping**: homografía inversa por píxel en el fragment shader, máscaras, opacidad, brillo, saturación y tinte por superficie, modo continuo (un visual cruza todas las superficies) o independiente, coordenadas normalizadas y formato de salida estable.
-- **17 visuales originales** en GLSL, con nombres en español: 12 de la lista base, Danzantes Rojos y 4 en estilo letras (Ramo de Lirios, Noche Buena, Orejón Volador, Lámpara de Lava), más importación de imágenes y videos MP4.
+- **17 visuales originales** en GLSL, con nombres en español: 12 de la lista base, Danzantes Rojos y 4 en estilo letras (Ramo de Lirios, Noche Buena, Dumbo, Lámpara de Lava), más importación de imágenes y videos MP4.
 - **Calibración**: rejilla, bordes, identificadores, patrones rojo/verde/azul/blanco, medidor de FPS.
 - **Perfiles** en IndexedDB con exportación e importación JSON validada (zod, esquema versionado) y perfil *Kitchen Demo*.
 - **Presets de superficie**: Standard, Dark Wood, Black Surface, Bright Neon, White Surface.
@@ -54,7 +54,7 @@ El workflow `.github/workflows/deploy.yml` publica en GitHub Pages con `BASE_PAT
 - **Brillo físico**: los presets de superficie optimizan la imagen, pero no aumentan los lúmenes del proyector. Sobre madera oscura o negro, la imagen será tenue.
 - El HY320 es un equipo de ~200 ANSI lúmenes: usa el espacio con poca luz ambiente.
 - Los videos importados se limitan a 150 MB y se guardan en IndexedDB; Safari puede liberar almacenamiento si el dispositivo se queda sin espacio.
-- Los visuales en estilo letras son implementaciones originales en GPU; no copian código ni dibujos de terceros. Orejón Volador es un elefante original, no usa personajes ni arte de Disney.
+- Los visuales en estilo letras son implementaciones originales en GPU; no copian código ni dibujos de terceros. Dumbo es un elefante dibujado desde cero; el nombre es una marca de Disney, así que conviene cambiarlo si el proyecto se usa fuera de lo personal.
 - El perfil *Kitchen Art* reproduce el estilo de composición de tres paneles de una escena de PLCHLDR; las ilustraciones son propias porque el contenido de esa escena pertenece a su autor.
 
 ## Documentación
