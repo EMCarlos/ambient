@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createKitchenDemo } from './kitchenDemo'
+import { createKitchenArt, createKitchenDemo } from './kitchenDemo'
 import { createProfile } from './factory'
 import { parseProfile, ProfileImportError, serializeProfile } from './serialize'
 import { deleteProfile, getMedia, listMedia, listProfiles, saveMedia, saveProfile } from './repository'
@@ -42,6 +42,13 @@ describe('profile serialization', () => {
     const out = parseProfile(text)
     expect(out.schemaVersion).toBe(2)
     expect(out.output.width / out.output.height).toBeCloseTo(4 / 3, 1)
+  })
+  it('swaps retired visuals in saved profiles for their replacement', () => {
+    const p = { ...createKitchenArt(), visualId: 'danzantes' }
+    p.surfaces[0]!.visualId = 'danzantes'
+    const out = parseProfile(serializeProfile(p))
+    expect(out.visualId).toBe('fuji-neon')
+    expect(out.surfaces[0]!.visualId).toBe('fuji-neon')
   })
   it('rejects newer versions', () => {
     const p = { ...createProfile('x'), schemaVersion: 99 }
@@ -88,14 +95,14 @@ describe('visual selection', () => {
   it('shuffle never repeats current', () => {
     for (let i = 0; i < 20; i++) expect(pickNext({ current: 'b', pool, shuffle: true, rng: () => Math.random() })).not.toBe('b')
   })
-  it('catalog has core, ASCII, extra and Pro visuals', () => {
-    expect(VISUALS).toHaveLength(23)
-    expect(buildPool({ playlist: [], favorites: [], favoritesOnly: false })).toHaveLength(23)
+  it('catalog has core, ASCII and credited third-party visuals', () => {
+    expect(VISUALS).toHaveLength(22)
+    expect(buildPool({ playlist: [], favorites: [], favoritesOnly: false })).toHaveLength(22)
   })
-  it('every Pro visual credits its author, license and source', () => {
-    const pro = VISUALS.filter((v) => v.category === 'pro')
-    expect(pro).toHaveLength(6)
-    for (const v of pro) {
+  it('every third-party visual credits its author, license and source', () => {
+    const credited = VISUALS.filter((v) => v.credit)
+    expect(credited).toHaveLength(6)
+    for (const v of credited) {
       expect(v.credit?.author).toBeTruthy()
       expect(v.credit?.url).toMatch(/^https:\/\/www\.shadertoy\.com\/view\//)
       expect(['CC BY-NC-SA 3.0', 'CC BY-NC-SA 4.0', 'MIT']).toContain(v.credit?.license)
@@ -104,7 +111,7 @@ describe('visual selection', () => {
   it('playlist and favorites prioritize', () => {
     expect(buildPool({ playlist: ['aurora', 'nope'], favorites: [], favoritesOnly: false })).toEqual(['aurora'])
     expect(buildPool({ playlist: [], favorites: ['nebula'], favoritesOnly: true })).toEqual(['nebula'])
-    expect(buildPool({ playlist: [], favorites: [], favoritesOnly: true })).toHaveLength(23)
+    expect(buildPool({ playlist: [], favorites: [], favoritesOnly: true })).toHaveLength(22)
   })
   it('toggles favorites', () => {
     expect(toggleFavorite([], 'x')).toEqual(['x'])

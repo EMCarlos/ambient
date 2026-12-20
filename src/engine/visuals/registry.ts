@@ -22,13 +22,12 @@ const LOADERS: Record<string, Loader> = {
   'noche-buena': async () => (await import('./shaders/navidad')).createNavidadFactory(),
   'orejon-volador': async () => (await import('./shaders/elefante')).createElefanteFactory(),
   'lampara-de-lava': async () => (await import('./shaders/lampara')).createLamparaFactory(),
-  danzantes: body(() => import('./shaders/danzantes')),
-  'niebla-viva': body(() => import('./shaders/pro/proteanClouds')),
-  eter: body(() => import('./shaders/pro/ether')),
-  'nido-de-estrellas': body(() => import('./shaders/pro/starNest')),
-  creacion: body(() => import('./shaders/pro/creation')),
-  'fuji-neon': body(() => import('./shaders/pro/cyberFuji')),
-  'mar-abierto': body(() => import('./shaders/pro/seascape')),
+  'niebla-viva': body(() => import('./shaders/cc/proteanClouds')),
+  eter: body(() => import('./shaders/cc/ether')),
+  'nido-de-estrellas': body(() => import('./shaders/cc/starNest')),
+  creacion: body(() => import('./shaders/cc/creation')),
+  'fuji-neon': body(() => import('./shaders/cc/cyberFuji')),
+  'mar-abierto': body(() => import('./shaders/cc/seascape')),
 }
 
 export async function loadVisualFactory(id: string): Promise<VisualFactory> {

@@ -1,4 +1,4 @@
-# Gelatinas Pro: third-party shaders
+# Third-party shaders
 
 The files in this folder are adaptations of Shadertoy shaders. They are **not** covered by
 the rest of the AMBIENT source. Each file keeps its own license and author credit in its header.

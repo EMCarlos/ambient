@@ -11,22 +11,22 @@ test.describe('Criterios MVP', () => {
     await expect(home.profileSummary).toContainText('6 superficies')
   })
 
-  test('la biblioteca ofrece 23 visuales generados', async ({ app, library }) => {
+  test('la biblioteca ofrece 22 visuales generados', async ({ app, library }) => {
     await app.goTo('Visuales')
     await expect(library.heading).toBeVisible()
-    await expect(library.cards).toHaveCount(23)
+    await expect(library.cards).toHaveCount(22)
     await expect(library.card('lily-bloom')).toContainText('Ramo de Lirios')
   })
 
-  test('las gelatinas Pro muestran su autor y licencia, y Ajustes lista los créditos', async ({ app, library, settings }) => {
+  test('las gelatinas adaptadas se mezclan con su categoría y Ajustes acredita a sus autores', async ({ app, library, settings }) => {
     await app.goTo('Visuales')
-    await library.filter('Pro').click()
-    await expect(library.cards).toHaveCount(6)
-    await expect(library.card('niebla-viva')).toContainText('De nimitz, CC BY-NC-SA 3.0')
-    await expect(library.card('nido-de-estrellas')).toContainText('MIT')
+    await library.filter('Ambiente').click()
+    await expect(library.card('niebla-viva')).toBeVisible()
+    await expect(library.card('nido-de-estrellas')).toBeVisible()
+    await expect(library.filter('Pro')).toHaveCount(0)
     await app.goTo('Ajustes')
-    await expect(settings.proCredits).toHaveCount(6)
-    await expect(settings.proCredits.first()).toContainText('Protean clouds')
+    await expect(settings.credits).toHaveCount(6)
+    await expect(settings.credits.filter({ hasText: 'Niebla Viva' })).toContainText('Protean clouds')
   })
 
   test('cambiar de visual no altera el mapping', async ({ home }) => {

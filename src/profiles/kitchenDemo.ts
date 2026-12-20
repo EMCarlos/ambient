@@ -44,6 +44,6 @@ export function createKitchenArt(): Profile {
     backdropId: 'art',
     gradePreset: 'black-surface',
     grade: structuredClone(PRESET_BY_ID.get('black-surface')!.grade),
-    visualId: 'danzantes',
+    visualId: 'fuji-neon',
   })
 }

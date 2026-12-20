@@ -1,3 +1,4 @@
+import { RETIRED_VISUALS } from '@/engine/visuals/meta'
 import { SCHEMA_VERSION } from './schema'
 
 type Raw = Record<string, unknown>
@@ -28,5 +29,12 @@ export function migrateProfile(raw: unknown): unknown {
     p = step(p)
     v = p.schemaVersion as number
   }
-  return p
+  return retireVisuals(p)
+}
+
+/** Points saved profiles and surfaces at the replacement for any visual removed from the catalog. */
+function retireVisuals(p: Raw): Raw {
+  const swap = (id: unknown) => (typeof id === 'string' && id in RETIRED_VISUALS ? RETIRED_VISUALS[id] : id)
+  const surfaces = Array.isArray(p.surfaces) ? p.surfaces.map((s: Raw) => (s && typeof s === 'object' ? { ...s, visualId: swap(s.visualId) } : s)) : p.surfaces
+  return { ...p, visualId: swap(p.visualId), surfaces }
 }

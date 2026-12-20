@@ -8,7 +8,7 @@ Todo corre en el navegador, sin backend propio y con servicios gratuitos.
 
 - **Mapping Studio**: superficies rectángulo, cuadrilátero y polígono; arrastre táctil de vértices con lupa, ajuste fino con D-pad (0,1 % / 1 %), imán a vértices y rejilla, deshacer/rehacer, modos Editar / Vista previa / Proyección.
 - **Motor de mapping**: homografía inversa por píxel en el fragment shader, máscaras, opacidad, brillo, saturación y tinte por superficie, modo continuo (un visual cruza todas las superficies) o independiente, coordenadas normalizadas y formato de salida estable.
-- **17 visuales originales** en GLSL, con nombres en español: 12 de la lista base, Danzantes Rojos y 4 en estilo letras (Ramo de Lirios, Noche Buena, Dumbo, Lámpara de Lava), más importación de imágenes y videos MP4.
+- **22 visuales** en GLSL, con nombres en español: 12 de la lista base, 4 en estilo letras (Ramo de Lirios, Noche Buena, Dumbo, Lámpara de Lava) y 6 adaptados de Shadertoy con licencia abierta (créditos en Ajustes y en `src/engine/visuals/shaders/cc/NOTICE.md`), más importación de imágenes y videos MP4.
 - **Calibración**: rejilla, bordes, identificadores, patrones rojo/verde/azul/blanco, medidor de FPS.
 - **Perfiles** en IndexedDB con exportación e importación JSON validada (zod, esquema versionado) y perfil *Kitchen Demo*.
 - **Presets de superficie**: Standard, Dark Wood, Black Surface, Bright Neon, White Surface.

@@ -148,9 +148,9 @@ export function SettingsScreen() {
         {micBusy && <p className="text-sm text-text-2"><Mic size={14} className="inline" /> Esperando permiso…</p>}
       </Section>
 
-      <Section title="Créditos de las gelatinas Pro">
-        <p className="text-sm text-text-2">Estas gelatinas son adaptaciones de obras con licencia abierta. Se usan sin fines comerciales y con el crédito de sus autores.</p>
-        <ul className="space-y-2" data-testid="pro-credits">
+      <Section title="Créditos">
+        <p className="text-sm text-text-2">Algunas gelatinas son adaptaciones de obras con licencia abierta. Se usan sin fines comerciales y con el crédito de sus autores.</p>
+        <ul className="space-y-2" data-testid="credits">
           {VISUALS.filter((v) => v.credit).map((v) => (
             <li key={v.id} className="rounded-control border border-line bg-surface-1 px-4 py-2 text-sm">
               <div className="text-text-1"><span className="font-display tabular" style={{ color: gelTint(v.id) }}>{gelNumber(v.id)}</span> {v.name}, adaptación de “{v.credit!.work}”, de {v.credit!.author}</div>

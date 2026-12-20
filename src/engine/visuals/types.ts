@@ -1,4 +1,4 @@
-export type VisualCategory = 'organic' | 'geometric' | 'ambient' | 'ascii' | 'pro'
+export type VisualCategory = 'organic' | 'geometric' | 'ambient' | 'ascii'
 
 /** Attribution for a visual adapted from someone else's work. */
 export interface VisualCredit {
@@ -29,7 +29,6 @@ export interface VisualMeta {
   id: string
   name: string
   category: VisualCategory
-  description: string
   /** Params exposed in the UI for this visual. */
   params: ParamKey[]
   defaults: Partial<VisualParams>
