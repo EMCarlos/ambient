@@ -31,6 +31,26 @@ jobs:
         env:
           BASE_PATH: /ambient/
       - run: cp dist/index.html dist/404.html
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: 9.9.4
+      - name: Build and sign the projector app
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE: ${{ runner.temp }}/ambient.p12
+          VERSION_CODE: ${{ github.run_number }}
+        # Android refuses an update signed with another key, so a missing key must stop the release.
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE"
+          gradle -p android assembleRelease
+          cp android/app/build/outputs/apk/release/app-release.apk dist/tv/ambient.apk
+          rm "$ANDROID_KEYSTORE"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

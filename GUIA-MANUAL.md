@@ -44,7 +44,7 @@ Desde terminal: `gh api -X POST repos/EMCarlos/ambient/pages -f build_type=workf
 
 | Opción | Pasos | Notas |
 | --- | --- | --- |
-| **Receptor (recomendada)** | En el navegador del proyector abre la URL de Pages con `#/receiver`. Verás código y QR. En el iPhone: Inicio → Conectar proyector → Receptor → escribe el código. | Necesita Internet en ambos. El proyector dibuja por su cuenta. |
+| **Receptor (recomendada)** | En el navegador del proyector abre `emcarlos.github.io/ambient/tv`, descarga la app e instálala (o pulsa *Usar sin instalar*). Verás código y QR. En el iPhone: Inicio → Conectar proyector → Receptor → escribe el código. | Necesita Internet en ambos. El proyector dibuja por su cuenta, así que puedes bloquear el iPhone. |
 | **AirPlay** | Misma red Wi-Fi. En el proyector abre AirPlay/AirPin. En el iPhone: Centro de control → Duplicar pantalla → tu proyector. Abre AMBIENT y toca Proyectar. | La web no puede iniciar ni detectar el espejo. |
 | **HDMI** | Adaptador USB-C a HDMI (iPhone 15 o posterior) y cambia la fuente del proyector a HDMI. | Sin latencia. No es detectable desde la web. |
 

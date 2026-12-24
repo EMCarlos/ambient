@@ -31,7 +31,12 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The projector's download page and its APK always come from the network, never the app in their place.
+        globIgnores: ['tv/**'],
+        navigateFallbackDenylist: [/\/tv(\/|$)/],
+      },
     }),
   ],
 })

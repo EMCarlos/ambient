@@ -8,6 +8,8 @@ import { Button } from '@/ui/Button'
 import { Segmented } from '@/ui/Controls'
 import { Sheet } from '@/ui/Sheet'
 
+const TV_PAGE = `${window.location.host}${import.meta.env.BASE_URL}tv`
+
 type Mode = 'airplay' | 'receiver' | 'hdmi'
 
 const Step = ({ n, children }: { n: number; children: ReactNode }) => (
@@ -59,9 +61,9 @@ export function ConnectSheet({ open, onClose, onDisconnect }: { open: boolean; o
 
       {mode === 'receiver' && (
         <div className="space-y-4">
-          <p className="flex items-center gap-2 text-text-2"><Tv size={18} /> El proyector dibuja los visuales por su cuenta; el iPhone solo envía ajustes. Necesita un navegador en el proyector.</p>
+          <p className="flex items-center gap-2 text-text-2"><Tv size={18} /> El proyector dibuja los visuales por su cuenta; el iPhone solo envía ajustes. Puedes bloquear el iPhone y sigue solo.</p>
           <ol className="space-y-3">
-            <Step n={1}>En el navegador del proyector abre esta misma web y entra en <b>Ajustes → Abrir receptor</b> (o añade <code className="font-mono text-amber-soft">#/receiver</code> a la dirección).</Step>
+            <Step n={1}>En el navegador del proyector abre <code className="font-mono text-amber-soft [overflow-wrap:anywhere]">{TV_PAGE}</code> e instala la app, o úsala ahí mismo sin instalar.</Step>
             <Step n={2}>Verás un <b>código de 6 caracteres</b> y un QR.</Step>
             <Step n={3}>Escríbelo aquí o escanea el QR con la cámara del iPhone.</Step>
           </ol>
