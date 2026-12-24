@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+def keystore = System.getenv('ANDROID_KEYSTORE')
+
+android {
+    namespace = 'io.github.emcarlos.ambient'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'io.github.emcarlos.ambient'
+        minSdk = 24
+        targetSdk = 34
+        versionCode = (System.getenv('VERSION_CODE') ?: '1').toInteger()
+        versionName = "1.${versionCode}"
+    }
+    buildFeatures { buildConfig = true }
+    signingConfigs {
+        if (keystore) release {
+            storeFile = file(keystore)
+            storeType = 'pkcs12'
+            storePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            keyAlias = 'ambient'
+            keyPassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+        }
+    }
+    buildTypes {
+        // Reached through `adb reverse`: localhost counts as a secure origin, so the web behaves as published.
+        debug { buildConfigField 'String', 'BASE_URL', '"http://localhost:4173/ambient/"' }
+        release {
+            buildConfigField 'String', 'BASE_URL', '"https://emcarlos.github.io/ambient/"'
+            if (keystore) signingConfig = signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
