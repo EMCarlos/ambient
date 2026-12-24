@@ -22,12 +22,21 @@ describe('Governor', () => {
     expect(g.scale).toBe(1)
   })
 
-  it('baja la escala con cuadros lentos sostenidos, hasta la mitad', () => {
+  it('baja la escala mientras la GPU va tarde y se queda donde ya llega a tiempo', () => {
     const g = new Governor()
-    run(g, 66, 3000)
-    expect(g.scale).toBeLessThan(1)
-    run(g, 66, 60_000)
-    expect(g.scale).toBe(0.5)
+    /** A GPU whose cost follows the pixels it draws. */
+    for (let ms = 0; ms < 8000;) { const dt = Math.max(BUDGET, 100 * g.scale ** 2); g.tick(dt, BUDGET); ms += dt }
+    expect(g.scale).toBeGreaterThanOrEqual(0.5)
+    expect(g.scale).toBeLessThan(0.7)
+  })
+
+  it('si bajar no acelera nada, el límite no es la GPU y la escala vuelve a 1 para quedarse', () => {
+    const g = new Governor()
+    run(g, 66, 15_000)
+    expect(g.scale).toBe(1)
+    let lowest = 1
+    for (let ms = 0; ms < 600_000; ms += 66) { g.tick(66, BUDGET); lowest = Math.min(lowest, g.scale) }
+    expect(lowest).toBe(1)
   })
 
   it('se recupera del todo con cuadros estables en el límite del presupuesto', () => {
