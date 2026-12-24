@@ -31,10 +31,10 @@ public class WallActivity extends Activity {
     private static final long EXIT_MS = 2500;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable load = () -> web.loadUrl(RECEIVER);
     private FrameLayout root;
     private TextView offline;
     private WebView web;
+    private final Runnable load = () -> web.loadUrl(RECEIVER);
     private long backAt = -EXIT_MS;
 
     @Override

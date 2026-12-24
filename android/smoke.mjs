@@ -24,6 +24,10 @@ async function until(what, check, ms = 60_000) {
   throw new Error(`timed out: ${what}`, { cause: last })
 }
 
+// Restarts adbd, so it has to come before anything that holds a connection.
+adb('root')
+await wait(3000)
+adb('wait-for-device')
 adb('reverse', 'tcp:4173', 'tcp:4173')
 adb('logcat', '-c')
 launch()
@@ -68,7 +72,6 @@ try {
 
   const renderer = adb('shell', 'ps', '-A', '-o', 'PID,NAME').split('\n').find((l) => /sandboxed_process/.test(l))
   if (renderer) {
-    adb('root'); await wait(3000); adb('wait-for-device'); adb('reverse', 'tcp:4173', 'tcp:4173')
     adb('shell', 'kill', '-9', renderer.trim().split(/\s+/)[0])
     await wait(8000)
     assert.ok(adb('shell', 'pidof', APP).trim(), 'losing the page process closed the app')
