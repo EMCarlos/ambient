@@ -11,7 +11,7 @@ src/
     audio/        Analizador opcional (micrófono)
   profiles/       Esquema zod v2, migraciones, serialización, presets, repositorio IndexedDB
   store/          Zustand: estado de app, perfil activo, historial de superficies
-  connection/     Protocolo zod, manager PeerJS, store de estado de conexión
+  connection/     Protocolo zod, reglas de reconexión, manager PeerJS, envío de archivos, estado de conexión
   features/       Pantallas: home, library, studio, settings, projection, receiver, onboarding, connect
   ui/             Componentes base accesibles
   lib/            Router por hash, controlador de reproducción, almacenamiento
@@ -32,7 +32,7 @@ src/
 
 - Detección de WebGL 2 y mensaje claro si no existe.
 - Manejo de `webglcontextlost` y `webglcontextrestored`.
-- `Governor` de calidad adaptativa: baja la resolución interna si los FPS caen.
+- `Governor` de calidad adaptativa: mide el intervalo entre cuadros, así detecta también una GPU saturada. Baja la resolución interna si llegan tarde y la recupera con cautela: cada recaída duplica la espera, hasta 5 minutos.
 - Los previews usan un segundo contexto pequeño y solo animan tarjetas visibles (`IntersectionObserver`).
 - Un shader que falla al compilar se marca como fallido y se sustituye por uno de respaldo.
 
@@ -45,10 +45,52 @@ src/
 
 ## Modo Receptor
 
-- Señalización: servidor público de PeerJS; media y comandos viajan por un `DataChannel` WebRTC (STUN de Google).
-- Mensajes validados con zod. Heartbeat con latencia medida y reconexión con backoff.
-- El estado mostrado es el real de la conexión; no existen estados simulados.
-- Los archivos propios se envían en fragmentos (hasta 25 MB).
+El iPhone y el proyector se emparejan una vez. Cada dato tiene un solo dueño:
+
+| Dueño | Datos | Mensaje |
+| --- | --- | --- |
+| iPhone | **Escena**: perfil (superficies, color, parámetros, rotación) y lista de rotación ya resuelta | `scene` |
+| iPhone | **Guía** de calibración: patrón y bordes | `guide` |
+| Proyector | **Show**: visual actual, pausa, blackout y temporizador | `show` |
+
+El iPhone no escribe el show: pide cambios con `show-set` y adopta lo que el proyector responde. El visual que viaja dentro de `scene` se ignora.
+
+### Protocolo v2
+
+- Señalización por el servidor público de PeerJS. Los mensajes viajan por un `DataChannel` WebRTC (STUN de Google) y se validan con zod.
+- `hello` abre la conexión. El del proyector incluye el tamaño de su pantalla y su show. Si las versiones no coinciden, ambos lados lo avisan.
+- Cada `show-set` lleva un `seq`, y cada `show` devuelve en `ack` el último recibido en esa conexión. Los tiempos van como duraciones, así los relojes no tienen que coincidir.
+- `ping`/`pong` cada 2 s miden la latencia. Tras 6 s sin mensajes la conexión se da por perdida.
+
+### Reconexión (`connection/link.ts`)
+
+`link.ts` es puro y decide quién manda al reconectar:
+
+- Con toques sin confirmar, el iPhone los envía. Sobreviven a un corte de conexión, pero no a cerrar la app.
+- Sin toques pendientes, adopta el show del proyector.
+- Un `show` cuyo `ack` no es el último `seq` se ignora, para que un eco tardío no revierta un toque nuevo.
+- En el primer emparejamiento el proyector recibe el show completo del iPhone.
+
+La rotación, el temporizador y la adopción del show pasan por `unattended` (`lib/playback.ts`) y por eso nunca cuentan como toques.
+
+### iPhone
+
+- Recuerda el código (`ambient:projector:v1`) y se conecta al abrir la app. Reintenta sin límite, con espera de hasta 15 s, y al instante cuando la página vuelve a verse o vuelve la red. Oculta no llama.
+- Un primer emparejamiento falla con un mensaje tras 5 intentos. **Olvidar proyector** borra el código.
+- No rota ni ejecuta el temporizador mientras controla un proyector. La excepción es la pantalla de proyección sin conexión, por si el iPhone está duplicado en la pared.
+- Si la relación de aspecto del proyector difiere más de 1 % de la salida del perfil, ajusta la salida a esa pantalla.
+
+### Proyector
+
+- Código, token de PeerJS y estado de emparejamiento viven en `ambient:receiver:v1`. El token permite recuperar el mismo código tras un reinicio. Solo un receptor nunca emparejado puede cambiar de código.
+- Sin el iPhone sigue rotando y respeta el temporizador; solo se borra la guía. Al recargar restaura escena, visual y lista de rotación. La pausa, el blackout y el temporizador no se restauran.
+- Perder la señalización no corta un canal abierto.
+- El código se muestra antes del primer emparejamiento o al pulsar OK. La primera pulsación pide pantalla completa. Se oculta a los 20 s, con OK o con Escape.
+- Dibuja a 30 FPS y mantiene la pantalla encendida, también en blackout.
+
+### Archivos propios (`connection/media.ts`)
+
+El iPhone ofrece los archivos de hasta 25 MB que usan la escena y la rotación, primero el que está en la pared. Los envía de a uno y espera cuando el canal acumula 256 KB. Un archivo a medias se descarta si se corta la conexión. La rotación del proyector salta los que aún no llegaron.
 
 ## Decisiones de diseño
 
