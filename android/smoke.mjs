@@ -33,7 +33,16 @@ adb('logcat', '-c')
 launch()
 const [device] = await _android.devices()
 const shot = (name) => device.screenshot({ path: `${SHOTS}/${name}.png` })
-const open = async () => (await device.webView({ pkg: APP }, { timeout: 60_000 })).page()
+/** Playwright lists the WebView of a killed process for a while, so the pid decides. */
+async function open() {
+  let view
+  await until('the app has a WebView', () => {
+    const pid = Number(adb('shell', 'pidof', APP).trim())
+    view = device.webViews().find((w) => w.pid() === pid)
+    return !!view
+  })
+  return view.page()
+}
 
 try {
   let page = await open()
