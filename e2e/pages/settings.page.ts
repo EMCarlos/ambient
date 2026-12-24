@@ -9,6 +9,8 @@ export class SettingsPage {
   readonly lumenNote: Locator
   readonly darkWood: Locator
   readonly credits: Locator
+  readonly autoplay: Locator
+  readonly interval: Locator
 
   constructor(readonly page: Page) {
     this.exportButton = page.getByRole('button', { name: 'Exportar' })
@@ -19,5 +21,14 @@ export class SettingsPage {
     this.lumenNote = page.getByText('no aumentan los lúmenes físicos')
     this.darkWood = page.getByRole('radio', { name: 'Dark Wood' })
     this.credits = page.getByTestId('credits').getByRole('listitem')
+    this.autoplay = page.getByRole('switch', { name: 'Reproducción automática' })
+    this.interval = page.getByRole('slider', { name: 'Cambiar cada' })
+  }
+
+  /** Rotates through the named visuals, in that order. */
+  async rotate(names: string[], everySec: number) {
+    await this.autoplay.click()
+    await this.interval.fill(String(everySec))
+    for (const name of names) await this.page.getByRole('button', { name, exact: true }).click()
   }
 }

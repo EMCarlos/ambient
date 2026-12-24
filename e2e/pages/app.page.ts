@@ -34,25 +34,29 @@ export class AppPage {
     await this.tabs.getByRole('button', { name: label }).click()
   }
 
-  /** Resolves once the active profile has been written to IndexedDB with the given surface count. */
+  /** Resolves once a profile with the given surface count has been written to IndexedDB. */
   async waitForPersistedSurfaces(count: number) {
-    await expect
-      .poll(() =>
-        this.page.evaluate(
-          () =>
-            new Promise<number[]>((resolve) => {
-              const req = indexedDB.open('ambient-profiles')
-              req.onerror = () => resolve([])
-              req.onsuccess = () => {
-                const db = req.result
-                if (!db.objectStoreNames.contains('profiles')) return resolve([])
-                const all = db.transaction('profiles').objectStore('profiles').getAll()
-                all.onsuccess = () => resolve((all.result as { surfaces: unknown[] }[]).map((p) => p.surfaces.length))
-                all.onerror = () => resolve([])
-              }
-            }),
-        ),
-      )
-      .toContain(count)
+    await expect.poll(async () => (await this.persistedProfiles()).map((p) => p.surfaces.length)).toContain(count)
+  }
+
+  async waitForPersistedVisual(id: string) {
+    await expect.poll(async () => (await this.persistedProfiles()).map((p) => p.visualId)).toContain(id)
+  }
+
+  private persistedProfiles() {
+    return this.page.evaluate(
+      () =>
+        new Promise<{ surfaces: unknown[]; visualId: string }[]>((resolve) => {
+          const req = indexedDB.open('ambient-profiles')
+          req.onerror = () => resolve([])
+          req.onsuccess = () => {
+            const db = req.result
+            if (!db.objectStoreNames.contains('profiles')) return resolve([])
+            const all = db.transaction('profiles').objectStore('profiles').getAll()
+            all.onsuccess = () => resolve(all.result)
+            all.onerror = () => resolve([])
+          }
+        }),
+    )
   }
 }

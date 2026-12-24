@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 
 export class StudioPage {
   readonly root: Locator
+  readonly back: Locator
   readonly stage: Locator
   readonly subtitle: Locator
   readonly undo: Locator
@@ -24,6 +25,7 @@ export class StudioPage {
 
   constructor(readonly page: Page) {
     this.root = page.getByTestId('studio')
+    this.back = page.getByRole('button', { name: 'Volver al inicio' })
     this.stage = page.getByTestId('stage-overlay')
     this.subtitle = this.root.getByText(/superficies$/).first()
     this.undo = page.getByRole('button', { name: 'Deshacer' })
