@@ -67,7 +67,12 @@ public class WallActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        if (Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+        if (Build.VERSION.SDK_INT >= 26) {
+            web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+            // Android lightens the focused view when a remote is in use, which turns black into grey on the wall.
+            web.setDefaultFocusHighlightEnabled(false);
+            root.setDefaultFocusHighlightEnabled(false);
+        }
         root.addView(web, 0);
         web.requestFocus();
         load.run();

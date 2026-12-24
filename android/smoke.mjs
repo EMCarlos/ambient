@@ -14,6 +14,14 @@ const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8' })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const launch = () => adb('shell', 'am', 'start', '-W', '-n', `${APP}/.WallActivity`)
 
+/** The corner is outside every demo surface, so anything but black there is light the wall should not get. */
+function corner() {
+  const raw = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 64 * 1024 * 1024 })
+  const at = 16 + (5 * raw.readUInt32LE(0) + 5) * 4
+  return [...raw.subarray(at, at + 3)]
+}
+const isBlack = () => corner().every((c) => c === 0)
+
 async function until(what, check, ms = 60_000) {
   const end = Date.now() + ms
   let last
@@ -69,11 +77,14 @@ try {
   launch()
   page = await open()
   await until('paired, it starts with no text', async () => (await root().innerText()).trim() === '')
-  await wait(5000)
+  await until('the wall is black outside the surfaces', isBlack)
   await shot('2-wall')
   adb('shell', 'input', 'keyevent', 'KEYCODE_DPAD_CENTER')
   await until('OK on the remote shows the code', async () => (await root().innerText()).trim() !== '', 15_000)
+  await until('the code is painted', () => !isBlack(), 15_000)
   await shot('3-ok')
+  adb('shell', 'input', 'keyevent', 'KEYCODE_DPAD_CENTER')
+  await until('OK again leaves the wall black', isBlack, 15_000)
 
   adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
   await wait(3500)
@@ -82,9 +93,10 @@ try {
   const renderer = adb('shell', 'ps', '-A', '-o', 'PID,NAME').split('\n').find((l) => /sandboxed_process/.test(l))
   if (renderer) {
     adb('shell', 'kill', '-9', renderer.trim().split(/\s+/)[0])
-    await wait(8000)
+    await wait(10_000)
     assert.ok(adb('shell', 'pidof', APP).trim(), 'losing the page process closed the app')
     await shot('4-after-kill')
+    assert.deepEqual(corner(), [0, 0, 0], 'the wall is not black after losing the page process')
     console.log('ok: it survives losing the page process')
   } else console.log('skipped: this WebView has no separate process')
 } catch (e) {
