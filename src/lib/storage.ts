@@ -18,15 +18,18 @@ export async function requestPersistence(): Promise<boolean> {
 
 export const idb = { get, set, del, keys, values }
 
-const PREFS_KEY = 'ambient:prefs:v1'
-export function loadPrefs<T extends object>(defaults: T): T {
+/** Reads a localStorage record, or null when it is missing or unreadable. */
+export function loadLocal(key: string): unknown {
+  try { return JSON.parse(localStorage.getItem(key) ?? 'null') } catch { return null }
+}
+/** Writes a localStorage record; null deletes it. */
+export function saveLocal(key: string, value: unknown) {
   try {
-    const raw = localStorage.getItem(PREFS_KEY)
-    return raw ? { ...defaults, ...(JSON.parse(raw) as Partial<T>) } : defaults
-  } catch {
-    return defaults
-  }
+    if (value === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, JSON.stringify(value))
+  } catch { /* quota or private mode */ }
 }
-export function savePrefs(prefs: object) {
-  try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)) } catch { /* quota or private mode */ }
-}
+
+const PREFS_KEY = 'ambient:prefs:v1'
+export const loadPrefs = <T extends object>(defaults: T): T => ({ ...defaults, ...(loadLocal(PREFS_KEY) as Partial<T> | null) })
+export const savePrefs = (prefs: object) => saveLocal(PREFS_KEY, prefs)

@@ -3,7 +3,7 @@ import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { audioReactive } from '@/engine/audio/audioReactive'
 import { GRADE_PRESETS, LUMEN_NOTE, PRESET_BY_ID } from '@/profiles/presets'
 import { useStore } from '@/store'
-import type { Quality } from '@/store/types'
+import { SLEEP_MINUTES, type Quality } from '@/store/types'
 import { Button } from '@/ui/Button'
 import { Section, Segmented, Slider, Toggle } from '@/ui/Controls'
 import { buildPool } from '@/engine/visuals/selection'
@@ -128,7 +128,7 @@ export function SettingsScreen() {
         <Slider label="Transición entre visuales" value={profile.playback.crossfadeSec} min={0} max={8} step={0.5} format={(v) => `${v.toFixed(1).replace('.', ',')} s`} onChange={(v) => st.patchProfile({ playback: { ...profile.playback, crossfadeSec: v } })} />
         <div className="space-y-2">
           <div className="text-sm text-text-2">Apagar la pared después de</div>
-          <Segmented<number> label="Temporizador de apagado" value={st.sleepMinutes} options={[{ value: 0, label: 'Nunca' }, { value: 15, label: '15 min' }, { value: 30, label: '30 min' }, { value: 60, label: '1 h' }, { value: 120, label: '2 h' }]} onChange={(v) => st.startSleep(v || null)} />
+          <Segmented<number> label="Temporizador de apagado" value={st.sleepMinutes} options={[{ value: 0, label: 'Nunca' }, ...SLEEP_MINUTES.map((m) => ({ value: m, label: m < 60 ? `${m} min` : `${m / 60} h` }))]} onChange={(v) => st.startSleep(v || null)} />
         </div>
         <div className="space-y-2">
           <div className="text-sm text-text-2">En la rotación: {profile.playback.playlist.length ? `${profile.playback.playlist.length} gelatinas` : 'todas'}</div>

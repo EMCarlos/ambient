@@ -1,280 +1,413 @@
 import type { DataConnection, Peer } from 'peerjs'
-import { saveMedia, getMedia, saveProfile } from '@/profiles/repository'
-import { useStore } from '@/store'
-import { CHUNK_BYTES, MAX_MEDIA_BYTES, PROTOCOL_VERSION, generateCode, normalizeCode, parseMessage, peerIdFor, type Message } from './protocol'
-import { useConnection } from './store'
+import { z } from 'zod'
+import { activeGuide, NO_GUIDE } from '@/engine/renderer/guide'
+import { isMediaId } from '@/engine/visuals/meta'
+import { isUnattended, lastSwitchAt, setLastSwitchAt, unattended } from '@/lib/playback'
+import { loadLocal, saveLocal } from '@/lib/storage'
+import type { Profile } from '@/profiles/schema'
+import { rotationPool, useStore, type AppStore } from '@/store'
+import { diffShow, EMPTY_OUTBOX, firstPairing, onHello, onShow, outputForScreen, patchFromWire, queuePatch, reconnectDelay, showToWire, unlink, type Outbox, type Show, type Step } from './link'
+import { MediaReceiver, MediaSender } from './media'
+import { CODE_LENGTH, PROTOCOL_VERSION, generateCode, normalizeCode, parseMessage, peerIdFor, type Message, type MessageOf } from './protocol'
+import { IDLE, useConnection, type ConnectionState } from './store'
 
 const HEARTBEAT_MS = 2000
 const TIMEOUT_MS = 6000
-const SYNC_MS = 33
+const OPEN_TIMEOUT_MS = 12_000
+const SCENE_MS = 33
+const FIRST_PAIRING_ATTEMPTS = 5
+const PROJECTOR_KEY = 'ambient:projector:v1'
+const IDENTITY_KEY = 'ambient:receiver:v1'
+const VERSION_MISMATCH = 'Versión de protocolo distinta. Actualiza ambas pantallas.'
 
-const set = (p: Partial<ReturnType<typeof useConnection.getState>>) => useConnection.setState(p)
+/** The token lets a restarted projector reclaim its code while the signalling server still holds the old session. */
+const identitySchema = z.object({ code: z.string().length(CODE_LENGTH), token: z.string().min(1), paired: z.boolean() })
+type Identity = z.infer<typeof identitySchema>
+
+type Timer = ReturnType<typeof setTimeout> | undefined
+
+const set = (p: Partial<ConnectionState>) => useConnection.setState(p)
+const showOf = (s: AppStore): Show => ({ visualId: s.profile.visualId, playing: s.playing, blackout: s.blackout, sleepAt: s.sleepAt })
 
 /**
  * Real transport over WebRTC data channels (PeerJS cloud signalling, free).
- * Controller (iPhone) pushes state; Receiver (projector browser) renders independently.
+ * The controller (iPhone) owns the scene and the receiver (projector browser) owns the show; see link.ts.
  * Nothing is simulated: statuses reflect actual channel events and heartbeat timing.
  */
 class ConnectionManager {
   private peer: Peer | null = null
   private conn: DataConnection | null = null
-  private heartbeat: ReturnType<typeof setInterval> | null = null
-  private lastSeen = 0
-  private unsub: (() => void) | null = null
-  private syncTimer: ReturnType<typeof setTimeout> | null = null
-  private reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  /** Grows with each start and stop, so async work from an earlier one can tell it is stale. */
+  private session = 0
+  private attempt: () => Promise<void> = async () => undefined
   private attempts = 0
-  private targetCode: string | null = null
-  private incoming = new Map<string, { chunks: ArrayBuffer[]; total: number; meta: Extract<Message, { t: 'media-offer' }> }>()
-  private offered = new Set<string>()
-  private alive = false
+  private attemptAt = 0
+  private lastSeen = 0
+  private retryTimer: Timer
+  private openTimer: Timer
+  private sceneTimer: Timer
+  private heartbeat: ReturnType<typeof setInterval> | undefined
+  private unsub: (() => void) | null = null
+  // Controller
+  private outbox: Outbox = EMPTY_OUTBOX
+  private sender: MediaSender | null = null
+  // Receiver
+  private identity: Identity | null = null
+  private inbox: MediaReceiver | null = null
+  private ack = 0
+  private ackSent = 0
+  private switchSent = 0
+
+  constructor() {
+    if (typeof window === 'undefined') return
+    document.addEventListener('visibilitychange', this.wake)
+    window.addEventListener('pageshow', this.wake)
+    window.addEventListener('online', this.wake)
+  }
 
   // ---------- Receiver ----------
-  async startReceiver(existingCode?: string): Promise<string> {
-    this.disconnect()
-    const code = existingCode ?? generateCode()
-    set({ role: 'receiver', status: 'connecting', code, error: null, paired: false, latencyMs: null })
-    this.alive = true
-    try {
-      const { Peer } = await import('peerjs')
-      const peer = new Peer(peerIdFor(code), { debug: 0 })
-      this.peer = peer
-      peer.on('open', () => set({ status: 'disconnected' }))
-      peer.on('connection', (c) => this.acceptController(c))
-      peer.on('disconnected', () => { if (this.alive) { set({ status: 'reconnecting' }); peer.reconnect() } })
-      peer.on('error', (e) => {
-        if (e.type === 'unavailable-id') { void this.startReceiver() ; return }
-        set({ status: 'failed', error: friendlyError(e.type) })
-      })
-    } catch (e) {
-      set({ status: 'failed', error: e instanceof Error ? e.message : 'No se pudo iniciar el receptor' })
+  startReceiver() {
+    this.stop()
+    const saved = identitySchema.safeParse(loadLocal(IDENTITY_KEY))
+    this.setIdentity(saved.success ? saved.data : newIdentity())
+    set({ role: 'receiver', status: 'connecting' })
+    this.unsub = useStore.subscribe((s, prev) => {
+      if (diffShow(showOf(prev), showOf(s)) || lastSwitchAt() !== this.switchSent) this.sendShow()
+    })
+    this.attempt = () => this.register()
+    void this.attempt()
+  }
+
+  private setIdentity(identity: Identity) {
+    this.identity = identity
+    saveLocal(IDENTITY_KEY, identity)
+    set({ code: identity.code, paired: identity.paired })
+  }
+
+  private async register() {
+    const session = this.session
+    this.attemptAt = Date.now()
+    clearTimeout(this.retryTimer)
+    const Peer = await loadPeer()
+    if (session !== this.session) return
+    if (!Peer) { set({ status: 'reconnecting', error: friendlyError('network') }); this.retryLater(); return }
+    if (this.peer && !this.peer.destroyed) {
+      if (this.peer.disconnected) this.peer.reconnect()
+      return
     }
-    return code
+    const { code, token } = this.identity!
+    const peer = this.usePeer(new Peer(peerIdFor(code), { debug: 0, token }))
+    peer.on('open', () => {
+      this.attempts = 0
+      if (!this.conn) set({ status: 'disconnected', error: null })
+    })
+    peer.on('connection', (c) => this.acceptController(c))
+    peer.on('error', (e) => {
+      if (this.peer !== peer) return
+      if (e.type === 'browser-incompatible') { this.usePeer(null); set({ status: 'failed', error: friendlyError(e.type) }); return }
+      if (e.type === 'unavailable-id' && !this.identity!.paired) {
+        this.usePeer(null)
+        this.setIdentity(newIdentity())
+        this.retryLater()
+        return
+      }
+      if (!this.conn && !peer.open) set({ error: friendlyError(e.type) })
+    })
+    // Only signalling is gone here. An open data channel keeps working without it.
+    peer.on('disconnected', () => {
+      if (this.peer !== peer) return
+      if (!this.conn) set({ status: 'reconnecting' })
+      this.retryLater()
+    })
   }
 
   private acceptController(c: DataConnection) {
-    this.conn?.close()
-    this.conn = c
+    const lost = () => {
+      if (this.conn !== c) return
+      this.dropChannel()
+      useStore.setState({ receivedGuide: NO_GUIDE })
+      set({ status: this.peer?.open ? 'disconnected' : 'reconnecting', error: null, latencyMs: null })
+    }
     c.on('open', () => {
-      this.lastSeen = Date.now()
-      set({ status: 'connected', paired: true, error: null })
-      this.send({ t: 'hello', role: 'receiver', v: PROTOCOL_VERSION })
-      this.startWatchdog('receiver')
+      this.dropChannel()
+      this.conn = c
+      this.inbox = new MediaReceiver(c)
+      this.ack = this.ackSent = 0
+      set({ status: 'connected', error: null })
+      const dpr = window.devicePixelRatio || 1
+      const screen = { width: Math.round(window.screen.width * dpr), height: Math.round(window.screen.height * dpr) }
+      this.send({ t: 'hello', role: 'receiver', v: PROTOCOL_VERSION, screen, show: this.show() })
+      this.watch(lost)
     })
-    c.on('data', (d) => this.onData(d))
-    c.on('close', () => { if (this.conn === c) this.onLost('Se cerró la conexión con el iPhone.') })
-    c.on('error', () => { if (this.conn === c) this.onLost('Error en el canal.') })
+    this.listen(c, (m) => this.onControllerMessage(m), lost)
+  }
+
+  private onControllerMessage(m: Message) {
+    const store = useStore.getState()
+    switch (m.t) {
+      case 'hello':
+        if (m.v !== PROTOCOL_VERSION) set({ error: VERSION_MISMATCH })
+        else if (!this.identity!.paired) this.setIdentity({ ...this.identity!, paired: true })
+        break
+      case 'scene': store.applyScene(m.profile, m.pool); break
+      case 'show-set':
+        this.ack = m.seq
+        store.applyShow(patchFromWire(m.patch, Date.now()))
+        if (this.ackSent !== this.ack) this.sendShow()
+        break
+      case 'guide': useStore.setState({ receivedGuide: { pattern: m.pattern, borders: m.borders } }); break
+      case 'media-offer': void this.inbox?.offered(m); break
+      case 'media-chunk': void this.inbox?.chunk(m); break
+    }
+  }
+
+  private show() {
+    return showToWire({ ...showOf(useStore.getState()), switchedAt: lastSwitchAt() }, Date.now())
+  }
+
+  private sendShow() {
+    this.ackSent = this.ack
+    this.switchSent = lastSwitchAt()
+    this.send({ t: 'show', ack: this.ack, show: this.show() })
   }
 
   // ---------- Controller ----------
-  async connectController(rawCode: string): Promise<void> {
+  connectController(rawCode: string) {
     const code = normalizeCode(rawCode)
-    if (!code) { set({ role: 'controller', status: 'failed', error: 'El código debe tener 6 caracteres (letras y números).' }); return }
-    this.disconnect()
-    this.targetCode = code
-    this.alive = true
-    this.attempts = 0
-    set({ role: 'controller', status: 'connecting', code, error: null, latencyMs: null })
-    await this.dial()
+    this.stop()
+    if (!code) { set({ status: 'failed', error: 'El código debe tener 6 caracteres (letras y números).' }); return }
+    const paired = rememberedProjector() === code
+    this.outbox = paired ? EMPTY_OUTBOX : firstPairing(showOf(useStore.getState()))
+    set({ role: 'controller', status: 'connecting', code, paired })
+    this.unsub = useStore.subscribe((s, prev) => this.onLocalChange(s, prev))
+    this.attempt = () => this.dial(code)
+    void this.attempt()
   }
 
-  private async dial() {
-    if (!this.alive || !this.targetCode) return
-    try {
-      const { Peer } = await import('peerjs')
-      this.peer?.destroy()
-      const peer = new Peer({ debug: 0 })
-      this.peer = peer
-      peer.on('error', (e) => this.dialFailed(friendlyError(e.type)))
-      peer.on('open', () => {
-        const c = peer.connect(peerIdFor(this.targetCode!), { reliable: true, serialization: 'binary' })
+  /** Goes back to the remembered projector, if there is one and nothing else is running. */
+  resume() {
+    const { role } = useConnection.getState()
+    const code = rememberedProjector()
+    if (code && role === 'none') this.connectController(code)
+  }
+
+  /** The user is done with this projector, so it is forgotten too. */
+  disconnect() {
+    saveLocal(PROJECTOR_KEY, null)
+    this.stop()
+  }
+
+  private async dial(code: string) {
+    // A hidden page would fight the visible one for the projector. `wake` dials when it returns.
+    if (document.hidden) return
+    const session = this.session
+    this.attemptAt = Date.now()
+    clearTimeout(this.retryTimer)
+    this.dropChannel()
+    const Peer = await loadPeer()
+    if (session !== this.session) return
+    if (!Peer) { this.dialFailed(friendlyError('network')); return }
+    const peer = this.usePeer(new Peer({ debug: 0 }))
+    const failed = (error: string, absent = false) => {
+      if (this.peer === peer && !this.conn) this.dialFailed(error, absent)
+    }
+    peer.on('error', (e) => failed(friendlyError(e.type), e.type === 'peer-unavailable'))
+    peer.on('disconnected', () => failed(friendlyError('network')))
+    peer.on('open', () => {
+      if (this.peer !== peer) return
+      const c = peer.connect(peerIdFor(code), { reliable: true, serialization: 'binary' })
+      const lost = () => { if (this.conn === c) this.dialFailed('El proyector se desconectó.', true) }
+      clearTimeout(this.openTimer)
+      this.openTimer = setTimeout(() => failed('El proyector no respondió. Revisa el código y que la página Receptor esté abierta.', true), OPEN_TIMEOUT_MS)
+      c.on('open', () => {
+        if (this.peer !== peer) return
+        clearTimeout(this.openTimer)
         this.conn = c
-        const openTimeout = setTimeout(() => { if (!c.open) this.dialFailed('El proyector no respondió. Revisa el código y que la página Receptor esté abierta.') }, 12000)
-        c.on('open', () => {
-          clearTimeout(openTimeout)
-          this.attempts = 0
-          this.lastSeen = Date.now()
-          this.send({ t: 'hello', role: 'controller', v: PROTOCOL_VERSION })
-          set({ status: 'connected', error: null })
-          this.pushState(true)
-          this.watchStore()
-          this.startWatchdog('controller')
-        })
-        c.on('data', (d) => this.onData(d))
-        c.on('close', () => { if (this.conn === c) this.onLost('El proyector se desconectó.') })
-        c.on('error', () => { if (this.conn === c) this.onLost('Error en el canal.') })
+        this.sender = new MediaSender(c)
+        set({ status: 'connected', error: null })
+        this.send({ t: 'hello', role: 'controller', v: PROTOCOL_VERSION })
+        this.sendScene()
+        this.send({ t: 'guide', ...activeGuide(useStore.getState()) })
+        this.watch(lost, () => this.send({ t: 'ping', ts: Date.now() }))
       })
-    } catch (e) {
-      this.dialFailed(e instanceof Error ? e.message : 'No se pudo conectar')
+      this.listen(c, (m) => this.onProjectorMessage(m, code), lost)
+      c.on('error', () => failed(friendlyError('webrtc')))
+    })
+  }
+
+  private dialFailed(error: string, absent = false) {
+    this.dropChannel()
+    this.usePeer(null)
+    const { paired } = useConnection.getState()
+    if (!paired && this.attempts >= FIRST_PAIRING_ATTEMPTS - 1) {
+      this.stop()
+      set({ status: 'failed', error })
+      return
+    }
+    // A remembered projector that is off is expected, not an error.
+    set({ status: 'reconnecting', error: paired && absent ? null : error, latencyMs: null })
+    this.retryLater()
+  }
+
+  private onProjectorMessage(m: Message, code: string) {
+    const now = Date.now()
+    switch (m.t) {
+      case 'hello': this.onProjectorHello(m, code); break
+      case 'show': this.apply(onShow(this.outbox, m.ack, m.show, now)); break
+      case 'pong': set({ latencyMs: now - m.ts }); break
+      case 'media-want': void this.sender?.wanted(m.id); break
+      case 'media-reject': this.sender?.rejected(m); break
     }
   }
 
-  private dialFailed(msg: string) {
-    if (!this.alive) return
-    this.attempts++
-    if (this.attempts >= 5) { set({ status: 'failed', error: msg }); this.stopTimers(); return }
-    set({ status: 'reconnecting', error: msg })
-    this.scheduleReconnect()
+  private onProjectorHello({ v, screen, show }: MessageOf<'hello'>, code: string) {
+    if (v !== PROTOCOL_VERSION || !show) { set({ error: VERSION_MISMATCH }); return }
+    this.attempts = 0
+    saveLocal(PROJECTOR_KEY, code)
+    set({ paired: true })
+    const { profile, patchProfile } = useStore.getState()
+    const output = screen && outputForScreen(profile.output, screen)
+    if (output) patchProfile({ output })
+    this.apply(onHello(this.outbox, show, Date.now()))
   }
 
-  private scheduleReconnect() {
-    if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
-    const delay = Math.min(15000, 1000 * 2 ** this.attempts)
-    this.reconnectTimer = setTimeout(() => void this.dial(), delay)
+  private apply({ outbox, send, adopt }: Step) {
+    this.outbox = outbox
+    if (send) this.send(send)
+    if (!adopt) return
+    const { switchedAt, ...show } = adopt
+    unattended(() => useStore.getState().applyShow(show))
+    setLastSwitchAt(switchedAt)
   }
 
-  private onLost(msg: string) {
-    const role = useConnection.getState().role
-    this.stopTimers()
-    if (role === 'receiver') {
-      set({ status: 'disconnected', paired: false, error: msg, latencyMs: null })
-    } else if (this.alive) {
-      set({ status: 'reconnecting', error: msg, latencyMs: null })
-      this.attempts++
-      this.scheduleReconnect()
-    }
+  private onLocalChange(s: AppStore, prev: AppStore) {
+    const patch = isUnattended() ? null : diffShow(showOf(prev), showOf(s))
+    if (patch) this.apply(queuePatch(this.outbox, patch, Date.now()))
+    if (!this.conn) return
+    if (patch?.visualId) void this.sender?.offer(mediaIds([patch.visualId]))
+    const guide = activeGuide(s), before = activeGuide(prev)
+    if (guide.pattern !== before.pattern || guide.borders !== before.borders) this.send({ t: 'guide', ...guide })
+    if (sceneChanged(s, prev)) this.sceneTimer ??= setTimeout(() => this.sendScene(), SCENE_MS)
   }
 
-  private startWatchdog(role: 'controller' | 'receiver') {
-    this.stopHeartbeat()
+  private sendScene() {
+    clearTimeout(this.sceneTimer)
+    this.sceneTimer = undefined
+    const s = useStore.getState()
+    const pool = rotationPool(s)
+    this.send({ t: 'scene', profile: s.profile, pool })
+    // What is on the wall now goes first.
+    void this.sender?.offer(mediaIds([s.profile.visualId, ...s.profile.surfaces.map((x) => x.visualId), ...pool]))
+  }
+
+  // ---------- Shared ----------
+  private listen(c: DataConnection, onMessage: (m: Message) => void, lost: () => void) {
+    c.on('data', (raw) => {
+      const m = this.conn === c ? parseMessage(raw) : null
+      if (!m) return
+      this.lastSeen = Date.now()
+      if (m.t === 'ping') this.send({ t: 'pong', ts: m.ts })
+      else onMessage(m)
+    })
+    c.on('close', lost)
+    c.on('error', lost)
+  }
+
+  private watch(lost: () => void, beat?: () => void) {
+    this.lastSeen = Date.now()
     this.heartbeat = setInterval(() => {
-      if (Date.now() - this.lastSeen > TIMEOUT_MS) { this.onLost('Sin respuesta (más de 6 s).'); return }
-      if (role === 'controller') this.send({ t: 'ping', ts: Date.now() })
+      if (this.isStale()) lost()
+      else beat?.()
     }, HEARTBEAT_MS)
   }
 
-  private stopHeartbeat() { if (this.heartbeat) clearInterval(this.heartbeat); this.heartbeat = null }
+  private isStale() { return Date.now() - this.lastSeen > TIMEOUT_MS }
 
-  private stopTimers() {
-    this.stopHeartbeat()
-    if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
-    this.unsub?.()
-    this.unsub = null
-    try { this.conn?.close() } catch { /* already closed */ }
-  }
-
-  disconnect() {
-    this.alive = false
-    this.stopTimers()
-    if (this.syncTimer) clearTimeout(this.syncTimer)
-    this.peer?.destroy()
-    this.peer = null
-    this.conn = null
-    this.offered.clear()
-    set({ role: 'none', status: 'idle', code: null, error: null, paired: false, latencyMs: null, transfer: null })
-  }
-
-  // ---------- Messaging ----------
   private send(m: Message) {
     if (this.conn?.open) this.conn.send(m)
   }
 
-  private watchStore() {
+  private retryLater() {
+    clearTimeout(this.retryTimer)
+    this.retryTimer = setTimeout(() => void this.attempt(), reconnectDelay(this.attempts++))
+  }
+
+  /** The page or the network is back: skip the backoff wait. */
+  private wake = () => {
+    if (document.hidden) return
+    const { role, status } = useConnection.getState()
+    if (status === 'failed') this.resume()
+    if (role === 'none' || status === 'failed') return
+    if (role === 'receiver' ? this.peer?.open : this.conn?.open && !this.isStale()) return
+    // visibilitychange, pageshow and online arrive together, so one attempt serves them all.
+    if (Date.now() - this.attemptAt < 3000) return
+    if (this.conn && role === 'controller') set({ status: 'reconnecting', latencyMs: null })
+    this.attempts = 0
+    void this.attempt()
+  }
+
+  private usePeer<T extends Peer | null>(peer: T): T {
+    const old = this.peer
+    this.peer = peer
+    old?.destroy()
+    return peer
+  }
+
+  /** Forgets the channel before closing it, so its own close event is not taken for a loss. */
+  private dropChannel() {
+    clearInterval(this.heartbeat)
+    clearTimeout(this.openTimer)
+    clearTimeout(this.sceneTimer)
+    this.sceneTimer = undefined
+    this.outbox = unlink(this.outbox)
+    this.sender = null
+    this.inbox = null
+    const c = this.conn
+    this.conn = null
+    try { c?.close() } catch { /* already closed */ }
+  }
+
+  /** Ends the current role without forgetting the pairing. */
+  stop() {
+    this.session++
+    clearTimeout(this.retryTimer)
+    this.attempts = 0
     this.unsub?.()
-    let last = { profile: useStore.getState().profile, playing: useStore.getState().playing, blackout: useStore.getState().blackout }
-    this.unsub = useStore.subscribe((s) => {
-      if (s.profile !== last.profile || s.playing !== last.playing || s.blackout !== last.blackout) {
-        const urgent = s.blackout !== last.blackout
-        last = { profile: s.profile, playing: s.playing, blackout: s.blackout }
-        this.pushState(urgent)
-      }
-    })
-  }
-
-  private pushState(immediate: boolean) {
-    const go = () => {
-      this.syncTimer = null
-      const { profile, playing, blackout } = useStore.getState()
-      void this.offerMedia(profile)
-      this.send({ t: 'sync', profile, playing, blackout })
-    }
-    if (immediate) { go(); return }
-    if (!this.syncTimer) this.syncTimer = setTimeout(go, SYNC_MS)
-  }
-
-  private async offerMedia(profile: ReturnType<typeof useStore.getState>['profile']) {
-    const ids = new Set<string>()
-    const collect = (v: string | null) => { if (v?.startsWith('media:')) ids.add(v.slice(6)) }
-    collect(profile.visualId)
-    profile.surfaces.forEach((s) => collect(s.visualId))
-    for (const id of ids) {
-      if (this.offered.has(id)) continue
-      this.offered.add(id)
-      const rec = await getMedia(id)
-      if (!rec) continue
-      if (rec.size > MAX_MEDIA_BYTES) { useStore.getState().setToast(`“${rec.name}” supera 25 MB y no se enviará al proyector.`); continue }
-      this.send({ t: 'media-offer', id, name: rec.name, mime: rec.mime, size: rec.size, type: rec.type })
-    }
-  }
-
-  private async streamMedia(id: string) {
-    const rec = await getMedia(id)
-    if (!rec) return
-    const buf = await rec.blob.arrayBuffer()
-    const total = Math.max(1, Math.ceil(buf.byteLength / CHUNK_BYTES))
-    for (let i = 0; i < total; i++) {
-      if (!this.conn?.open) return
-      this.send({ t: 'media-chunk', id, index: i, total, data: buf.slice(i * CHUNK_BYTES, (i + 1) * CHUNK_BYTES) })
-      set({ transfer: { name: rec.name, progress: (i + 1) / total } })
-      if (i % 16 === 15) await new Promise((r) => setTimeout(r, 0))
-    }
-    set({ transfer: null })
-  }
-
-  private onData(raw: unknown) {
-    const m = parseMessage(raw)
-    if (!m) return
-    this.lastSeen = Date.now()
-    const role = useConnection.getState().role
-    switch (m.t) {
-      case 'ping': this.send({ t: 'pong', ts: m.ts }); break
-      case 'pong': set({ latencyMs: Date.now() - m.ts }); break
-      case 'hello': if (m.v !== PROTOCOL_VERSION) set({ error: 'Versión de protocolo distinta. Actualiza ambas pantallas.' }); break
-      case 'sync':
-        if (role === 'receiver') {
-          useStore.setState((s) => ({
-            profile: m.profile,
-            profiles: s.profiles.some((p) => p.id === m.profile.id) ? s.profiles.map((p) => (p.id === m.profile.id ? m.profile : p)) : [...s.profiles, m.profile],
-            playing: m.playing,
-            blackout: m.blackout,
-          }))
-          void saveProfile(m.profile)
-        }
-        break
-      case 'media-offer':
-        if (role === 'receiver') void this.handleOffer(m)
-        break
-      case 'media-want': if (role === 'controller') void this.streamMedia(m.id); break
-      case 'media-reject': useStore.getState().setToast(`El proyector rechazó el archivo: ${m.reason}`); break
-      case 'media-chunk': if (role === 'receiver') void this.handleChunk(m); break
-    }
-  }
-
-  private async handleOffer(m: Extract<Message, { t: 'media-offer' }>) {
-    if (m.size > MAX_MEDIA_BYTES) { this.send({ t: 'media-reject', id: m.id, reason: 'demasiado grande' }); return }
-    if (await getMedia(m.id)) return
-    this.incoming.set(m.id, { chunks: [], total: 0, meta: m })
-    // "media-want" is the controller-side trigger to start streaming (receiver asks for it)
-    this.send({ t: 'media-want', id: m.id })
-  }
-
-  private async handleChunk(m: Extract<Message, { t: 'media-chunk' }>) {
-    const entry = this.incoming.get(m.id)
-    if (!entry) return
-    entry.total = m.total
-    const data = m.data instanceof Uint8Array ? (m.data.buffer.slice(m.data.byteOffset, m.data.byteOffset + m.data.byteLength) as ArrayBuffer) : m.data
-    entry.chunks[m.index] = data
-    if (entry.chunks.filter(Boolean).length === m.total) {
-      this.incoming.delete(m.id)
-      await saveMedia({ id: m.id, name: entry.meta.name, type: entry.meta.type, mime: entry.meta.mime, size: entry.meta.size, blob: new Blob(entry.chunks, { type: entry.meta.mime }), createdAt: Date.now() })
-      useStore.setState((s) => ({ media: [...s.media.filter((x) => x.id !== m.id), { id: m.id, name: entry.meta.name, type: entry.meta.type, mime: entry.meta.mime, size: entry.meta.size, createdAt: Date.now() }] }))
-    }
+    this.unsub = null
+    this.dropChannel()
+    this.usePeer(null)
+    this.identity = null
+    this.outbox = EMPTY_OUTBOX
+    useStore.setState({ receivedGuide: NO_GUIDE })
+    set(IDLE)
   }
 }
+
+const newIdentity = (): Identity => ({ code: generateCode(), token: Math.random().toString(36).slice(2), paired: false })
+
+const rememberedProjector = () => {
+  const code = loadLocal(PROJECTOR_KEY)
+  return typeof code === 'string' ? normalizeCode(code) : null
+}
+
+const mediaIds = (visualIds: (string | null)[]) => visualIds.flatMap((id) => (id && isMediaId(id) ? [id.slice('media:'.length)] : []))
+
+function sceneChanged(s: AppStore, prev: AppStore): boolean {
+  const { profile, settings, media } = s
+  if (profile !== prev.profile) {
+    const keys = Object.keys({ ...prev.profile, ...profile }) as (keyof Profile)[]
+    if (keys.some((k) => k !== 'visualId' && k !== 'updatedAt' && profile[k] !== prev.profile[k])) return true
+  }
+  return (settings !== prev.settings || media !== prev.media) && rotationPool(s).join() !== rotationPool(prev).join()
+}
+
+/** PeerJS is a lazy chunk, so offline it may not load. */
+const loadPeer = () => import('peerjs').then((m) => m.Peer, () => null)
 
 function friendlyError(type: string): string {
   switch (type) {
     case 'peer-unavailable': return 'No se encontró el proyector. Verifica el código y que la página Receptor esté abierta.'
+    case 'unavailable-id': return 'El servidor aún guarda la sesión anterior de este proyector. Reintentando…'
     case 'network': return 'Sin conexión con el servidor de emparejamiento.'
     case 'server-error': return 'El servidor de emparejamiento no responde.'
     case 'browser-incompatible': return 'Este navegador no soporta WebRTC.'

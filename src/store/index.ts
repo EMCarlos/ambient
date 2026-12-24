@@ -10,9 +10,10 @@ import { parseProfile, serializeProfile } from '@/profiles/serialize'
 import type { Profile } from '@/profiles/schema'
 import { loadPrefs, requestPersistence, savePrefs } from '@/lib/storage'
 import { buildPool, pickNext, pickPrevious, toggleFavorite } from '@/engine/visuals/selection'
-import { resolveParams } from '@/engine/visuals/meta'
+import { isMediaId, resolveParams } from '@/engine/visuals/meta'
+import type { ShowPatch } from '@/connection/link'
 import type { VisualParams } from '@/engine/visuals/types'
-import { DEFAULT_SETTINGS, type Calibration, type EngineStatus, type Guide, type MediaInfo, type Pattern, type Screen, type Settings } from './types'
+import { DEFAULT_SETTINGS, SLEEP_MINUTES, type Calibration, type EngineStatus, type Guide, type MediaInfo, type Pattern, type Screen, type Settings } from './types'
 
 export interface ToastAction { label: string; run: () => void }
 
@@ -87,8 +88,19 @@ export interface AppStore {
   setCalibration: (p: Partial<Calibration>) => void
   setPattern: (p: Pattern) => void
 
+  // projector link
+  applyScene: (profile: Profile, pool: string[]) => void
+  applyShow: (patch: ShowPatch) => void
+
   addMedia: (file: File) => Promise<MediaInfo>
   removeMedia: (id: string) => Promise<void>
+}
+
+/** Ids the rotation picks from. The projector follows the iPhone's list, minus files that have not arrived. */
+export function rotationPool({ screen, profile, settings, media }: Pick<AppStore, 'screen' | 'profile' | 'settings' | 'media'>): string[] {
+  const own = media.map((m) => `media:${m.id}`)
+  if (screen === 'receiver' && settings.receivedPool) return settings.receivedPool.filter((id) => !isMediaId(id) || own.includes(id))
+  return buildPool({ playlist: profile.playback.playlist, favorites: settings.favorites, favoritesOnly: settings.favoritesOnly, extra: own })
 }
 
 let persistTimer: ReturnType<typeof setTimeout> | undefined
@@ -99,6 +111,9 @@ const schedulePersist = (get: () => AppStore) => {
     if (ready) void saveProfile(profile)
   }, 300)
 }
+
+/** The Settings option that covers a timer this device did not start. */
+const sleepOption = (leftMs: number) => SLEEP_MINUTES.find((m) => m * 60_000 >= leftMs) ?? SLEEP_MINUTES.at(-1)!
 
 const initialProfile = createKitchenDemo()
 
@@ -288,15 +303,13 @@ export const useStore = create<AppStore>((set, get) => {
       mutate((p) => ({ ...p, visualParams: { ...p.visualParams, [visualId]: { ...resolveParams(visualId, p.visualParams[visualId]), ...patch } } }))
     },
     nextVisual(dir = 1) {
-      const { profile, settings, media } = get()
-      const pool = buildPool({ playlist: profile.playback.playlist, favorites: settings.favorites, favoritesOnly: settings.favoritesOnly, extra: media.map((m) => `media:${m.id}`) })
+      const { profile } = get()
+      const pool = rotationPool(get())
       const id = dir === 1 ? pickNext({ current: profile.visualId, pool, shuffle: profile.playback.shuffle }) : pickPrevious(profile.visualId, pool)
       get().setVisual(id)
     },
     randomVisual() {
-      const { profile, settings, media } = get()
-      const pool = buildPool({ playlist: profile.playback.playlist, favorites: settings.favorites, favoritesOnly: settings.favoritesOnly, extra: media.map((m) => `media:${m.id}`) })
-      get().setVisual(pickNext({ current: profile.visualId, pool, shuffle: true }))
+      get().setVisual(pickNext({ current: get().profile.visualId, pool: rotationPool(get()), shuffle: true }))
     },
     toggleFavorite: (id) => get().patchSettings({ favorites: toggleFavorite(get().settings.favorites, id) }),
     setPlaying: (playing) => set({ playing }),
@@ -304,6 +317,27 @@ export const useStore = create<AppStore>((set, get) => {
     setStudioMode: (studioMode) => set({ studioMode }),
     setCalibration: (p) => set((s) => ({ calibration: { ...s.calibration, ...p } })),
     setPattern: (pattern) => set((s) => ({ calibration: { ...s.calibration, pattern } })),
+
+    applyScene(scene, pool) {
+      const { profile: current, settings } = get()
+      const profile = { ...scene, visualId: current.visualId }
+      if (profile.id !== current.id) history.clear()
+      set((s) => ({ profile, profiles: s.profiles.some((p) => p.id === profile.id) ? s.profiles.map((p) => (p.id === profile.id ? profile : p)) : [...s.profiles, profile] }))
+      schedulePersist(get)
+      if (settings.lastProfileId !== profile.id || settings.receivedPool?.join() !== pool.join()) get().patchSettings({ lastProfileId: profile.id, receivedPool: pool })
+    },
+    /** One `set`, so nobody observes or reports half a patch. */
+    applyShow({ visualId, sleepAt, ...rest }) {
+      const current = get().profile
+      const changed = visualId !== undefined && visualId !== current.visualId
+      const profile = changed ? { ...current, visualId, updatedAt: Date.now() } : current
+      set((s) => ({
+        ...rest,
+        ...(changed && { profile, profiles: s.profiles.map((p) => (p.id === profile.id ? profile : p)) }),
+        ...(sleepAt !== undefined && { sleepAt, sleepMinutes: sleepAt === null ? 0 : s.sleepMinutes || sleepOption(sleepAt - Date.now()) }),
+      }))
+      if (changed) schedulePersist(get)
+    },
 
     async addMedia(file) {
       const type = file.type.startsWith('video/') ? 'video' : file.type.startsWith('image/') ? 'image' : null

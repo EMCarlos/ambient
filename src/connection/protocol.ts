@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { profileSchema } from '@/profiles/schema'
 
-export const PROTOCOL_VERSION = 1
+export const PROTOCOL_VERSION = 2
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 export const CODE_LENGTH = 6
 export const peerIdFor = (code: string) => `ambient-${code.toUpperCase()}`
@@ -25,7 +25,6 @@ export const messageSchema = z.discriminatedUnion('t', [
     screen: z.object({ width: z.number().positive(), height: z.number().positive() }).optional(),
     show: showSchema.optional(),
   }),
-  z.object({ t: z.literal('sync'), profile: profileSchema, playing: z.boolean(), blackout: z.boolean() }),
   z.object({ t: z.literal('scene'), profile: profileSchema, pool: z.array(z.string()) }),
   z.object({ t: z.literal('show-set'), seq: z.number().int().min(1), patch: showSchema.omit({ sinceSwitchMs: true }).partial() }),
   z.object({ t: z.literal('show'), ack: z.number().int().min(0), show: showSchema }),

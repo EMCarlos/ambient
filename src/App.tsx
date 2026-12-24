@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
+import { connection } from '@/connection/manager'
 import { useStore } from '@/store'
 import { useHashRouter } from '@/lib/hashRouter'
 import { startPlaybackController } from '@/lib/playback'
@@ -28,6 +29,11 @@ export function App() {
     if (ready && !onboardingDone && window.location.hash === '' ) useStore.getState().go('onboarding')
   }, [ready, onboardingDone])
 
+  const isReceiver = screen === 'receiver'
+  useEffect(() => {
+    if (ready && !isReceiver) connection.resume()
+  }, [ready, isReceiver])
+
   if (!ready) return <div className="grid h-full place-items-center font-display text-2xl text-text-2">AMBIENT</div>
 
   const chrome = screen === 'home' || screen === 'library' || screen === 'settings'
@@ -43,7 +49,7 @@ export function App() {
         {screen === 'projection' && <ProjectionScreen />}
       </Suspense>
       {chrome && <TabBar />}
-      {screen !== 'receiver' && screen !== 'projection' && <Toast />}
+      {!isReceiver && screen !== 'projection' && <Toast />}
     </div>
   )
 }

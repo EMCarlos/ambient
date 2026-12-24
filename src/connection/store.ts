@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 
+/** For the projector, `disconnected` means registered and waiting for its iPhone. */
 export type ConnStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'failed'
 export type ConnRole = 'none' | 'controller' | 'receiver'
 
@@ -9,13 +10,13 @@ export interface ConnectionState {
   code: string | null
   latencyMs: number | null
   error: string | null
-  /** Receiver: controller currently paired. */
+  /** This pairing worked at least once and is remembered on this device. */
   paired: boolean
-  /** Controller: bytes of media sent so far (progress) or null. */
+  /** Controller: progress of the file being sent, or null. */
   transfer: { name: string; progress: number } | null
 }
 
-export const useConnection = create<ConnectionState>(() => ({
+export const IDLE: ConnectionState = {
   role: 'none',
   status: 'idle',
   code: null,
@@ -23,4 +24,6 @@ export const useConnection = create<ConnectionState>(() => ({
   error: null,
   paired: false,
   transfer: null,
-}))
+}
+
+export const useConnection = create<ConnectionState>(() => IDLE)

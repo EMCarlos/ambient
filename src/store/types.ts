@@ -20,6 +20,8 @@ export interface Settings {
   audioReactive: boolean
   lastProfileId: string | null
   homeView: 'room' | 'flat'
+  /** Rotation list sent by the iPhone. Only used while this device is the projector. */
+  receivedPool: string[] | null
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -36,7 +38,10 @@ export const DEFAULT_SETTINGS: Settings = {
   audioReactive: false,
   lastProfileId: null,
   homeView: 'room',
+  receivedPool: null,
 }
+
+export const SLEEP_MINUTES = [15, 30, 60, 120]
 
 export interface Calibration {
   pattern: Pattern

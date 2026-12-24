@@ -23,8 +23,10 @@ function useNow(ms: number) {
 function RotationBar() {
   const playback = useStore((s) => s.profile.playback)
   const playing = useStore((s) => s.playing)
+  const away = useConnection((c) => c.role === 'controller' && c.status !== 'connected')
   const now = useNow(1000)
   if (!playback.autoplay) return <p className="text-sm text-text-3">Rotación apagada</p>
+  if (away) return <p className="text-sm text-text-2">La rotación la lleva el proyector</p>
   const total = playback.intervalSec * 1000
   const left = Math.max(0, total - (now - lastSwitchAt()))
   const m = Math.floor(left / 60000), sec = Math.floor((left % 60000) / 1000)
@@ -62,11 +64,9 @@ export function HomeScreen() {
   }, [profile.visualId])
 
   const connected = conn.role === 'controller' && conn.status === 'connected'
-  const connecting = conn.role === 'controller' && (conn.status === 'connecting' || conn.status === 'reconnecting')
-  const lost = conn.role === 'controller' && (conn.status === 'failed' || conn.status === 'disconnected')
   const connectLabel = connected
     ? `Conectado${conn.latencyMs != null ? `, ${conn.latencyMs} ms` : ''}`
-    : connecting ? 'Conectando…' : lost ? 'Sin conexión' : 'Conectar'
+    : conn.role === 'controller' ? (conn.paired ? 'Buscando…' : 'Conectando…') : conn.status === 'failed' ? 'Sin conexión' : 'Conectar'
 
   return (
     <main className="scroll-y safe-t flex-1 pb-6">
