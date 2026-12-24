@@ -14,11 +14,11 @@ describe('protocolo v2', () => {
       { t: 'show', ack: 0, show },
       { t: 'guide', pattern: 'grid', borders: true },
     ]
-    for (const m of messages) expect(parseMessage(m)).toEqual(m)
+    for (const m of messages) expect(parseMessage(m)).toMatchObject(m)
   })
 
   it('entiende el saludo de otra versión para poder avisar', () => {
-    expect(parseMessage({ t: 'hello', role: 'receiver', v: 1 })).toEqual({ t: 'hello', role: 'receiver', v: 1 })
+    expect(parseMessage({ t: 'hello', role: 'receiver', v: 1 })).toMatchObject({ t: 'hello', role: 'receiver', v: 1 })
   })
 
   it('descarta el sync de la v1 y los valores inválidos', () => {

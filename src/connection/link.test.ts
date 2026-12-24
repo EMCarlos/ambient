@@ -5,11 +5,11 @@ import type { ShowWire } from './protocol'
 const NOW = 1_000_000
 const wall: ShowWire = { visualId: 'aurora', playing: true, blackout: false, sleepInMs: null, sinceSwitchMs: 4000 }
 const phone: Show = { visualId: 'golden-hour', playing: true, blackout: false, sleepAt: null }
-const linked = onHello(EMPTY_OUTBOX, wall, NOW).outbox
+const linked = onHello(EMPTY_OUTBOX, 0, wall, NOW).outbox
 
 describe('hello del proyector', () => {
   it('sin cambios pendientes adopta lo que muestra la pared y no envía nada', () => {
-    const step = onHello(EMPTY_OUTBOX, wall, NOW)
+    const step = onHello(EMPTY_OUTBOX, 0, wall, NOW)
     expect(step.send).toBeUndefined()
     expect(step.adopt).toEqual({ visualId: 'aurora', playing: true, blackout: false, sleepAt: null, switchedAt: NOW - 4000 })
   })
@@ -17,16 +17,16 @@ describe('hello del proyector', () => {
   it('con cambios pendientes los envía y no adopta hasta que se confirmen', () => {
     const queued = queuePatch(EMPTY_OUTBOX, { blackout: true }, NOW)
     expect(queued.send).toBeUndefined()
-    const step = onHello(queued.outbox, wall, NOW)
+    const step = onHello(queued.outbox, 0, wall, NOW)
     expect(step.adopt).toBeUndefined()
-    expect(step.send).toEqual({ t: 'show-set', seq: 1, patch: { blackout: true } })
-    const acked = onShow(step.outbox, 1, { ...wall, blackout: true }, NOW)
+    expect(step.send).toEqual({ t: 'show-set', seq: NOW, patch: { blackout: true } })
+    const acked = onShow(step.outbox, NOW, { ...wall, blackout: true }, NOW)
     expect(acked.adopt).toMatchObject({ visualId: 'aurora', blackout: true })
     expect(acked.outbox.pending).toBeNull()
   })
 
   it('en el primer emparejamiento envía el show completo del iPhone', () => {
-    const step = onHello(firstPairing(phone), wall, NOW)
+    const step = onHello(firstPairing(phone), 0, wall, NOW)
     expect(step.adopt).toBeUndefined()
     expect(step.send?.patch).toEqual({ visualId: 'golden-hour', playing: true, blackout: false, sleepInMs: null })
   })
@@ -51,15 +51,24 @@ describe('show del proyector', () => {
     o = queuePatch(o, { blackout: true }, NOW).outbox
     o = unlink(o)
     o = queuePatch(o, { visualId: 'hypnotic' }, NOW).outbox
-    const step = onHello(o, wall, NOW)
+    const step = onHello(o, 0, wall, NOW)
     expect(step.send?.patch).toEqual({ visualId: 'hypnotic', blackout: true })
     expect(onShow(step.outbox, step.send!.seq, wall, NOW).outbox.pending).toBeNull()
+  })
+
+  it('no repite un toque que el proyector ya aplicó aunque se perdiera la confirmación', () => {
+    const tapped = queuePatch(linked, { visualId: 'nebula' }, NOW)
+    const step = onHello(unlink(tapped.outbox), tapped.send!.seq, wall, NOW + 9_000_000)
+    expect(step.send).toBeUndefined()
+    expect(step.adopt?.visualId).toBe('aurora')
+    const later = queuePatch(unlink(tapped.outbox), { blackout: true }, NOW).outbox
+    expect(onHello(later, tapped.send!.seq, wall, NOW).send?.patch).toMatchObject({ blackout: true })
   })
 
   it('tras reconectar sin pendientes sigue adoptando la rotación de la conexión nueva', () => {
     const tapped = queuePatch(linked, { visualId: 'nebula' }, NOW)
     const acked = onShow(tapped.outbox, tapped.send!.seq, wall, NOW).outbox
-    const again = onHello(unlink(acked), wall, NOW).outbox
+    const again = onHello(unlink(acked), 0, wall, NOW).outbox
     expect(onShow(again, 0, { ...wall, visualId: 'eter' }, NOW).adopt?.visualId).toBe('eter')
   })
 })
@@ -67,8 +76,16 @@ describe('show del proyector', () => {
 describe('temporizador de apagado', () => {
   it('guarda la hora absoluta y envía lo que falta en el momento de enviar', () => {
     const queued = queuePatch(EMPTY_OUTBOX, { sleepAt: NOW + 60_000 }, NOW).outbox
-    expect(onHello(queued, wall, NOW + 20_000).send?.patch).toEqual({ sleepInMs: 40_000 })
-    expect(onHello(queued, wall, NOW + 90_000).send?.patch).toEqual({ sleepInMs: 0 })
+    expect(onHello(queued, 0, wall, NOW + 20_000).send?.patch).toEqual({ sleepInMs: 40_000 })
+  })
+
+  it('si venció sin conexión se descarta y el resto de los cambios se envía', () => {
+    const queued = queuePatch(EMPTY_OUTBOX, { sleepAt: NOW + 60_000 }, NOW).outbox
+    const alone = onHello(queued, 0, wall, NOW + 90_000)
+    expect(alone.send).toBeUndefined()
+    expect(alone.adopt?.blackout).toBe(false)
+    const both = queuePatch(queued, { playing: false }, NOW).outbox
+    expect(onHello(both, 0, wall, NOW + 90_000).send?.patch).toEqual({ playing: false })
   })
 
   it('distingue cancelar el temporizador de no tocarlo', () => {
@@ -80,7 +97,7 @@ describe('temporizador de apagado', () => {
   it('llega al otro reloj con la misma duración restante', () => {
     const wire = showToWire({ ...phone, sleepAt: NOW + 5000, switchedAt: NOW - 700 }, NOW)
     expect(wire).toMatchObject({ sleepInMs: 5000, sinceSwitchMs: 700 })
-    expect(onHello(EMPTY_OUTBOX, wire, 50).adopt).toMatchObject({ sleepAt: 5050, switchedAt: -650 })
+    expect(onHello(EMPTY_OUTBOX, 0, wire, 50).adopt).toMatchObject({ sleepAt: 5050, switchedAt: -650 })
   })
 })
 

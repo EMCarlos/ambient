@@ -24,6 +24,8 @@ export const messageSchema = z.discriminatedUnion('t', [
     v: z.number(),
     screen: z.object({ width: z.number().positive(), height: z.number().positive() }).optional(),
     show: showSchema.optional(),
+    /** Last `show-set` the projector applied, from this or an earlier connection. */
+    ack: z.number().int().min(0).default(0),
   }),
   z.object({ t: z.literal('scene'), profile: profileSchema, pool: z.array(z.string()) }),
   z.object({ t: z.literal('show-set'), seq: z.number().int().min(1), patch: showSchema.omit({ sinceSwitchMs: true }).partial() }),

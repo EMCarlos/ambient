@@ -15,7 +15,10 @@ export type TimedShow = Show & { switchedAt: number }
 export interface Outbox {
   /** The projector's hello arrived on the current connection, so patches can be sent. */
   linked: boolean
-  /** Last seq sent on the current connection. */
+  /**
+   * Last seq sent. It keeps growing across connections, so the projector can tell which taps it already applied.
+   * 0 means `pending` holds something never sent.
+   */
   seq: number
   pending: ShowPatch | null
 }
@@ -33,15 +36,25 @@ export const firstPairing = (show: Show): Outbox => ({ ...EMPTY_OUTBOX, pending:
 
 export function queuePatch(o: Outbox, patch: ShowPatch, now: number): Step {
   const pending = { ...o.pending, ...patch }
-  if (!o.linked) return { outbox: { ...o, pending } }
-  const seq = o.seq + 1
+  if (!o.linked) return { outbox: { ...o, seq: 0, pending } }
+  const seq = Math.max(o.seq + 1, now)
   return { outbox: { ...o, seq, pending }, send: showSet(seq, patch, now) }
 }
 
-/** The projector counts acks per connection, so seq restarts with each hello. */
-export function onHello(o: Outbox, show: ShowWire, now: number): Step {
-  if (!o.pending) return { outbox: { linked: true, seq: 0, pending: null }, adopt: showFromWire(show, now) }
-  return { outbox: { linked: true, seq: 1, pending: o.pending }, send: showSet(1, o.pending, now) }
+export function onHello(o: Outbox, ack: number, show: ShowWire, now: number): Step {
+  // The last tap did arrive and only its confirmation got lost. Sending it again could undo hours of rotation.
+  const applied = o.seq !== 0 && o.seq === ack
+  const pending = applied ? null : dropExpiredSleep(o.pending, now)
+  if (!pending) return { outbox: { linked: true, seq: ack, pending: null }, adopt: showFromWire(show, now) }
+  const seq = Math.max(ack + 1, now)
+  return { outbox: { linked: true, seq, pending }, send: showSet(seq, pending, now) }
+}
+
+/** A timer that ran out while the projector was off must not black out the wall when it returns. */
+function dropExpiredSleep(patch: ShowPatch | null, now: number): ShowPatch | null {
+  if (!patch?.sleepAt || patch.sleepAt > now) return patch
+  const { sleepAt: _expired, ...rest } = patch
+  return Object.keys(rest).length ? rest : null
 }
 
 /** A show that predates the latest tap would revert it, so only an up to date ack is adopted. */

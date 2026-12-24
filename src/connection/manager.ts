@@ -6,7 +6,7 @@ import { isUnattended, lastSwitchAt, setLastSwitchAt, unattended } from '@/lib/p
 import { loadLocal, loadSession, saveLocal, saveSession } from '@/lib/storage'
 import type { Profile } from '@/profiles/schema'
 import { rotationPool, useStore, type AppStore } from '@/store'
-import { diffShow, EMPTY_OUTBOX, firstPairing, onHello, onShow, outputForScreen, patchFromWire, queuePatch, reconnectDelay, showToWire, unlink, type Outbox, type Show, type Step } from './link'
+import { diffShow, EMPTY_OUTBOX, firstPairing, onHello, onShow, outputForScreen, patchFromWire, queuePatch, reconnectDelay, showToWire, unlink, type Outbox, type Show, type Size, type Step } from './link'
 import { MediaReceiver, MediaSender } from './media'
 import { CODE_LENGTH, PROTOCOL_VERSION, generateCode, normalizeCode, parseMessage, peerIdFor, type Message, type MessageOf } from './protocol'
 import { IDLE, useConnection, type ConnectionState } from './store'
@@ -25,6 +25,8 @@ const VERSION_MISMATCH = 'Versión de protocolo distinta. Actualiza ambas pantal
 /** The token lets a restarted projector reclaim its code while the signalling server still holds the old session. */
 const identitySchema = z.object({ code: z.string().length(CODE_LENGTH), token: z.string().min(1), paired: z.boolean() })
 type Identity = z.infer<typeof identitySchema>
+/** `setAt` exposes a clock that started in the past, common on boards without a battery. */
+const sleepSchema = z.object({ at: z.number(), setAt: z.number() })
 const pauseSchema = z.object({ playing: z.boolean(), blackout: z.boolean() })
 
 type Timer = ReturnType<typeof setTimeout> | undefined
@@ -47,7 +49,10 @@ class ConnectionManager {
   private attemptAt = 0
   private lastSeen = 0
   private retryTimer: Timer
+  /** The projector's real screen, known while connected. */
+  private wallScreen: Size | null = null
   private openTimer: Timer
+  private registerTimer: Timer
   private sceneTimer: Timer
   private heartbeat: ReturnType<typeof setInterval> | undefined
   private unsub: (() => void) | null = null
@@ -76,7 +81,7 @@ class ConnectionManager {
     set({ role: 'receiver', status: 'connecting' })
     restoreShow()
     this.unsub = useStore.subscribe((s, prev) => {
-      if (s.sleepAt !== prev.sleepAt) saveLocal(SLEEP_KEY, s.sleepAt)
+      if (s.sleepAt !== prev.sleepAt) saveLocal(SLEEP_KEY, s.sleepAt && { at: s.sleepAt, setAt: Date.now() })
       if (s.playing !== prev.playing || s.blackout !== prev.blackout) saveSession(PAUSE_KEY, { playing: s.playing, blackout: s.blackout })
       if (diffShow(showOf(prev), showOf(s)) || lastSwitchAt() !== this.switchSent) this.sendShow()
     })
@@ -98,11 +103,12 @@ class ConnectionManager {
     if (session !== this.session) return
     if (!Peer) { set({ status: 'reconnecting', error: friendlyError('network') }); this.retryLater(); return }
     if (this.peer && !this.peer.destroyed) {
-      if (this.peer.disconnected) this.peer.reconnect()
+      if (this.peer.disconnected) { this.peer.reconnect(); this.expectRegistration(this.peer) }
       return
     }
     const { code, token } = this.identity!
     const peer = this.usePeer(new Peer(peerIdFor(code), { debug: 0, token }))
+    this.expectRegistration(peer)
     peer.on('open', () => {
       this.attempts = 0
       if (!this.conn) set({ status: 'disconnected', error: null })
@@ -127,6 +133,12 @@ class ConnectionManager {
     })
   }
 
+  /** A server can take the socket and never answer. Disconnecting (not destroying) keeps an open data channel. */
+  private expectRegistration(peer: Peer) {
+    clearTimeout(this.registerTimer)
+    this.registerTimer = setTimeout(() => { if (this.peer === peer && !peer.open) peer.disconnect() }, OPEN_TIMEOUT_MS)
+  }
+
   private acceptController(c: DataConnection) {
     const lost = () => {
       if (this.conn !== c) return
@@ -138,11 +150,11 @@ class ConnectionManager {
       this.dropChannel()
       this.conn = c
       this.inbox = new MediaReceiver(c)
-      this.ack = this.ackSent = 0
+      this.ackSent = this.ack
       set({ status: 'connected', error: null })
       const dpr = window.devicePixelRatio || 1
       const screen = { width: Math.round(window.screen.width * dpr), height: Math.round(window.screen.height * dpr) }
-      this.send({ t: 'hello', role: 'receiver', v: PROTOCOL_VERSION, screen, show: this.show() })
+      this.send({ t: 'hello', role: 'receiver', v: PROTOCOL_VERSION, screen, show: this.show(), ack: this.ack })
       this.watch(lost)
     })
     this.listen(c, (m) => this.onControllerMessage(m), lost)
@@ -197,15 +209,16 @@ class ConnectionManager {
     if (code && role === 'none') this.connectController(code)
   }
 
-  /** The user is done with this projector, so it is forgotten too. */
+  /** Forgets the current projector. Cancelling a first attempt with another code goes back to the remembered one. */
   disconnect() {
-    saveLocal(PROJECTOR_KEY, null)
+    if (useConnection.getState().paired) saveLocal(PROJECTOR_KEY, null)
     this.stop()
+    this.resume()
   }
 
   private async dial(code: string) {
     // A hidden page would fight the visible one for the projector. `wake` dials when it returns.
-    if (document.hidden) return
+    if (document.hidden) { this.attemptAt = 0; return }
     const session = this.session
     this.attemptAt = Date.now()
     clearTimeout(this.retryTimer)
@@ -217,6 +230,7 @@ class ConnectionManager {
     const failed = (error: string, absent = false) => {
       if (this.peer === peer && !this.conn) this.dialFailed(error, absent)
     }
+    this.openTimer = setTimeout(() => failed(friendlyError('server-error')), OPEN_TIMEOUT_MS)
     peer.on('error', (e) => failed(friendlyError(e.type), e.type === 'peer-unavailable'))
     peer.on('disconnected', () => failed(friendlyError('network')))
     peer.on('open', () => {
@@ -231,7 +245,7 @@ class ConnectionManager {
         this.conn = c
         this.sender = new MediaSender(c)
         set({ status: 'connected', error: null })
-        this.send({ t: 'hello', role: 'controller', v: PROTOCOL_VERSION })
+        this.send({ t: 'hello', role: 'controller', v: PROTOCOL_VERSION, ack: 0 })
         this.sendScene()
         this.send({ t: 'guide', ...activeGuide(useStore.getState()) })
         this.watch(lost, () => this.send({ t: 'ping', ts: Date.now() }))
@@ -266,15 +280,20 @@ class ConnectionManager {
     }
   }
 
-  private onProjectorHello({ v, screen, show }: MessageOf<'hello'>, code: string) {
+  private onProjectorHello({ v, screen, show, ack }: MessageOf<'hello'>, code: string) {
     if (v !== PROTOCOL_VERSION || !show) { set({ error: VERSION_MISMATCH }); return }
     this.attempts = 0
     saveLocal(PROJECTOR_KEY, code)
     set({ paired: true })
+    this.wallScreen = screen ?? null
+    this.fitOutput()
+    this.apply(onHello(this.outbox, ack, show, Date.now()))
+  }
+
+  private fitOutput() {
     const { profile, patchProfile } = useStore.getState()
-    const output = screen && outputForScreen(profile.output, screen)
+    const output = this.wallScreen && outputForScreen(profile.output, this.wallScreen)
     if (output) patchProfile({ output })
-    this.apply(onHello(this.outbox, show, Date.now()))
   }
 
   private apply({ outbox, send, adopt }: Step) {
@@ -290,6 +309,7 @@ class ConnectionManager {
     const patch = isUnattended() ? null : diffShow(showOf(prev), showOf(s))
     if (patch) this.apply(queuePatch(this.outbox, patch, Date.now()))
     if (!this.conn) return
+    if (s.profile.output !== prev.profile.output) this.fitOutput()
     if (patch?.visualId) void this.sender?.offer(mediaIds([patch.visualId]))
     const guide = activeGuide(s), before = activeGuide(prev)
     if (guide.pattern !== before.pattern || guide.borders !== before.borders) this.send({ t: 'guide', ...guide })
@@ -368,6 +388,7 @@ class ConnectionManager {
     this.outbox = unlink(this.outbox)
     this.sender = null
     this.inbox = null
+    this.wallScreen = null
     const c = this.conn
     this.conn = null
     try { c?.close() } catch { /* already closed */ }
@@ -377,7 +398,9 @@ class ConnectionManager {
   stop() {
     this.session++
     clearTimeout(this.retryTimer)
+    clearTimeout(this.registerTimer)
     this.attempts = 0
+    this.ack = 0
     this.unsub?.()
     this.unsub = null
     this.dropChannel()
@@ -394,14 +417,15 @@ class ConnectionManager {
  * start lit, or it would look broken, so pause and blackout only live as long as the page session.
  */
 function restoreShow() {
-  const sleepAt = loadLocal(SLEEP_KEY)
+  const sleep = sleepSchema.safeParse(loadLocal(SLEEP_KEY)).data
+  const now = Date.now()
   const pause = pauseSchema.safeParse(loadSession(PAUSE_KEY))
   // A deadline that passed during the reload still counts. One from an earlier evening does not.
-  const due = typeof sleepAt === 'number' && (pause.success || sleepAt > Date.now())
-  useStore.getState().applyShow({ ...(pause.success && pause.data), sleepAt: due ? sleepAt : null })
+  const keep = sleep && (pause.success || (sleep.setAt <= now && sleep.at > now))
+  useStore.getState().applyShow({ ...(pause.success && pause.data), sleepAt: keep ? sleep.at : null })
   const { playing, blackout } = useStore.getState()
   saveSession(PAUSE_KEY, { playing, blackout })
-  if (!due) saveLocal(SLEEP_KEY, null)
+  if (!keep) saveLocal(SLEEP_KEY, null)
 }
 
 const newIdentity = (): Identity => ({ code: generateCode(), token: Math.random().toString(36).slice(2), paired: false })
