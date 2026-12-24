@@ -25,7 +25,7 @@ export function EngineView({ className = '', children, fit = 'aspect', view = 'f
       <div ref={hostRef} className="absolute inset-0" style={flatBackdrop ? { mixBlendMode: 'screen' } : undefined} />
       {status === 'unsupported' && <EngineMessage title="WebGL 2 no disponible" text="Este navegador no puede ejecutar los visuales. Prueba con Safari reciente o Chrome." />}
       {status === 'error' && <EngineMessage title="No se pudo iniciar el motor" text="Recarga la página. Si persiste, reinicia el navegador." />}
-      {status === 'lost' && <EngineMessage title="Recuperando la gráfica…" text="El navegador liberó la GPU. Se restaurará solo." />}
+      {status === 'lost' && !onWall && <EngineMessage title="Recuperando la gráfica…" text="El navegador liberó la GPU. Se restaurará solo." />}
       {children}
     </div>
   )

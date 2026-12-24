@@ -6,6 +6,7 @@ import { useStore } from '@/store'
 import { EngineView } from '@/ui/EngineView'
 
 const OVERLAY_MS = 20_000
+const LOST_GPU_MS = 15_000
 
 /**
  * Runs on the projector's browser and keeps the show going with or without the iPhone.
@@ -51,6 +52,14 @@ export function ReceiverScreen() {
   }, [overlay])
 
   useEffect(() => () => clearTimeout(hideTimer.current), [])
+
+  // Browsers usually give the GPU back by themselves. When they do not, nobody is here to reload the page.
+  const lostGpu = useStore((s) => s.engineStatus === 'lost')
+  useEffect(() => {
+    if (!lostGpu) return
+    const t = setTimeout(() => window.location.reload(), LOST_GPU_MS)
+    return () => clearTimeout(t)
+  }, [lostGpu])
 
   const pairUrl = useMemo(() => (c.code ? `${window.location.origin}${window.location.pathname}#/home?connect=${c.code}` : ''), [c.code])
   const qr = useMemo(() => (pairUrl ? renderSVG(pairUrl, { ecc: 'M', border: 1, whiteColor: '#f4ede4', blackColor: '#120d0a' }) : ''), [pairUrl])
