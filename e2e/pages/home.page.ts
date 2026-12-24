@@ -33,10 +33,9 @@ export class HomePage {
     })
   }
 
-  /** Waits until the picked visual has loaded and a few frames of it were drawn. */
-  async expectDrawn() {
-    await this.page.waitForLoadState('networkidle')
-    await this.page.evaluate(async () => { for (let i = 0; i < 12; i++) await new Promise(requestAnimationFrame) })
+  /** Waits until a frame of the picked visual was drawn, so its shader has been compiled. */
+  async expectDrawn(id: string) {
+    await expect(this.engine.locator('canvas')).toHaveAttribute('data-visual', id, { timeout: 15_000 })
   }
 
   async pickVisual(id: string, name: string) {

@@ -186,6 +186,7 @@ class Engine {
     if (!blackout) {
       void this.visuals.ensure(this.displayId)
       for (const id of active) renderVisual(id)
+      if (this.visuals.isReady(this.targetId)) this.canvas.dataset.visual = this.targetId
       if (now > this.pruneAt) { this.visuals.prune(active); this.pruneAt = now + 5000 }
     }
 

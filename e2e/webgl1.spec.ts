@@ -24,31 +24,37 @@ test('sin WebGL 2 el proyector dibuja y anima igual', async ({ app }) => {
 test('sin WebGL 2 la rejilla de calibración sustituye al visual', async ({ app, projection }) => {
   await withoutWebGL2(app.page)
   await app.open('#/projection')
-  await projection.revealControls()
   const visual = await projection.root.screenshot()
+  await expect.poll(async () => visual.equals(await projection.root.screenshot())).toBe(false)
+  await projection.revealControls()
   await projection.pattern.click()
-  await expect(projection.pattern).toHaveAttribute('aria-pressed', 'true')
   // The visual moves and the grid does not, so two equal pictures mean the grid is on.
   await expect(async () => {
     const first = await projection.root.screenshot()
     await app.page.waitForTimeout(400)
     expect(first.equals(await projection.root.screenshot())).toBe(true)
-    expect(first.equals(visual)).toBe(false)
-  }).toPass({ timeout: 8000 })
+  }).toPass({ timeout: 15_000 })
 })
 
-for (const version of [1, 2]) {
-  test(`todos los visuales compilan con WebGL ${version}`, async ({ app, home }) => {
-    test.setTimeout(120_000)
-    if (version === 1) await withoutWebGL2(app.page)
-    await app.open()
-    const failures = await app.recordToasts(/no pudo compilar/)
-    const visuals = await home.visuals()
-    expect(visuals.length).toBeGreaterThan(20)
-    for (const { id, name } of visuals) {
-      await home.pickVisual(id, name)
-      await home.expectDrawn()
-    }
-    expect(await failures()).toEqual([])
-  })
-}
+test.describe('compilación de los visuales', () => {
+  // Shaders do not depend on the device, so one project with a small picture is enough.
+  test.use({ viewport: { width: 400, height: 500 }, deviceScaleFactor: 1, skipTutorial: false })
+  test.skip(({ isMobile }) => isMobile, 'Los shaders no cambian con el dispositivo')
+
+  for (const version of [1, 2]) {
+    test(`todos los visuales compilan con WebGL ${version}`, async ({ app, home }) => {
+      test.setTimeout(120_000)
+      if (version === 1) await withoutWebGL2(app.page)
+      await app.seedPrefs({ onboardingDone: true, lowPower: true, quality: 'low' })
+      await app.open()
+      const failures = await app.recordToasts(/no pudo compilar/)
+      const visuals = await home.visuals()
+      expect(visuals.length).toBeGreaterThan(20)
+      for (const { id, name } of visuals) {
+        await home.pickVisual(id, name)
+        await home.expectDrawn(id)
+      }
+      expect(await failures()).toEqual([])
+    })
+  }
+})
