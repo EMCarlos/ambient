@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { Renderer } from '@/engine/renderer/gl1'
 import { VERT } from './prelude'
 import type { VisualParams } from './types'
 
@@ -61,7 +62,7 @@ export class Pass {
     ;(u.uAudio!.value as THREE.Vector3).set(...f.audio)
   }
 
-  render(renderer: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget | null) {
+  render(renderer: Renderer, target: THREE.WebGLRenderTarget | null) {
     renderer.setRenderTarget(target)
     renderer.render(this.scene, camera)
   }

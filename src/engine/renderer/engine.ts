@@ -5,19 +5,13 @@ import { useStore } from '@/store'
 import { audioReactive } from '@/engine/audio/audioReactive'
 import { ProjectionRenderer } from './projection'
 import { RoomRenderer } from './room'
+import { Gl1Renderer, type Renderer } from './gl1'
 import { activeGuide } from './guide'
 import { Governor, QUALITY } from './quality'
+import { webglVersion } from './support'
 import type { Surface } from '@/engine/mapping/types'
 
 export type EngineViewMode = 'flat' | 'room'
-
-export function supportsWebGL2(): boolean {
-  try {
-    return !!document.createElement('canvas').getContext('webgl2')
-  } catch {
-    return false
-  }
-}
 
 /**
  * Singleton render loop living outside React. It reads the Zustand store directly each frame,
@@ -25,9 +19,10 @@ export function supportsWebGL2(): boolean {
  */
 class Engine {
   readonly canvas = document.createElement('canvas')
-  private renderer: THREE.WebGLRenderer | null = null
+  private renderer: Renderer | null = null
   private visuals: VisualEngine | null = null
   private projection: ProjectionRenderer | null = null
+  /** Needs three.js, so it is null on WebGL 1. */
   private room: RoomRenderer | null = null
   private view: EngineViewMode = 'flat'
   private host: HTMLElement | null = null
@@ -68,8 +63,8 @@ class Engine {
   attach(host: HTMLElement, view: EngineViewMode = 'flat'): () => void {
     this.init()
     this.host = host
-    this.view = view
-    this.canvas.style.touchAction = view === 'room' ? 'pan-y' : 'none'
+    this.view = this.room ? view : 'flat'
+    this.canvas.style.touchAction = this.view === 'room' ? 'pan-y' : 'none'
     host.appendChild(this.canvas)
     this.ro?.disconnect()
     this.ro = new ResizeObserver(() => { this.forceDraw = true })
@@ -88,14 +83,18 @@ class Engine {
   private init() {
     if (this.renderer) return
     const store = useStore.getState()
-    if (!supportsWebGL2()) { store.setEngineStatus('unsupported'); return }
+    const version = webglVersion()
+    if (!version) { store.setEngineStatus('unsupported'); return }
     try {
-      this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false })
-      this.renderer.autoClear = false
-      this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
+      if (version === 2) {
+        const three = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false })
+        three.autoClear = false
+        three.outputColorSpace = THREE.LinearSRGBColorSpace
+        this.room = new RoomRenderer(three)
+        this.renderer = three
+      } else this.renderer = new Gl1Renderer(this.canvas)
       this.visuals = new VisualEngine(this.renderer, (id) => useStore.getState().setToast(`El visual “${id}” no pudo compilar; se usa uno de respaldo.`))
       this.projection = new ProjectionRenderer(this.renderer)
-      this.room = new RoomRenderer()
       useStore.subscribe((s, prev) => {
         if (s.media === prev.media) return
         for (const m of s.media) if (!prev.media.includes(m)) void this.visuals?.retry(`media:${m.id}`)
@@ -214,7 +213,7 @@ class Engine {
       room ? room.target.height : this.canvas.height,
       room?.target ?? null,
     )
-    if (room) room.render(this.renderer, this.canvas.width, this.canvas.height, now / 1000, !blackout)
+    if (room) room.render(this.canvas.width, this.canvas.height, now / 1000, !blackout)
 
     this.frames++
     if (now - this.fpsStamp >= 500) {

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { Renderer } from '@/engine/renderer/gl1'
 import type { FrameInputs } from './pass'
 import { fallbackFactory, loadVisualFactory } from './registry'
 import type { VisualInstance } from './runtime'
@@ -23,7 +24,7 @@ export class VisualEngine {
   private height = 360
   private currentId: string | null = null
 
-  constructor(private readonly renderer: THREE.WebGLRenderer, private readonly onFailure: (id: string) => void = () => undefined) {
+  constructor(private readonly renderer: Renderer, private readonly onFailure: (id: string) => void = () => undefined) {
     this.renderer.debug.onShaderError = (gl, program, vs, fs) => {
       if (import.meta.env.DEV) { const msg = `[shader] ${this.currentId} ${gl.getShaderInfoLog(fs)} ${gl.getShaderInfoLog(vs)} ${gl.getProgramInfoLog(program)}`; console.error(msg); ;(window as unknown as { __shaderErr?: string }).__shaderErr = msg }
       if (this.currentId) this.handleBrokenShader(this.currentId)

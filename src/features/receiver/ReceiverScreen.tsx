@@ -2,6 +2,7 @@ import { renderSVG } from 'uqr'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { connection } from '@/connection/manager'
 import { useConnection } from '@/connection/store'
+import { graphicsInfo } from '@/engine/renderer/support'
 import { useStore } from '@/store'
 import { EngineView } from '@/ui/EngineView'
 
@@ -97,6 +98,7 @@ export function ReceiverScreen() {
               <div className="mt-4 font-mono text-7xl tracking-[0.25em] text-amber" data-testid="receiver-code">{c.code ?? '------'}</div>
               <p className="mt-4 text-sm text-text-2" role="status" data-testid="receiver-status">{c.error ?? status}</p>
               <p className="mt-1 text-sm text-text-3">Pulsa OK para ocultar o mostrar este código.</p>
+              <p className="mt-4 font-mono text-xs text-text-3" data-testid="graphics">{graphicsInfo()}</p>
             </div>
             {qr && <div className="size-48 rounded-card bg-text-1 p-2" role="img" aria-label="Código QR de emparejamiento" dangerouslySetInnerHTML={{ __html: qr }} />}
           </div>

@@ -7,12 +7,18 @@ uniform float uAspect;
 uniform float uWind;
 
 const int NF = 8;
+bool even(int i) { return i - i / 2 * 2 == 0; }
 // x, y, size, start time
-const vec4 FL[8] = vec4[8](
-  vec4(-0.52, 0.42, 0.30, 1.4), vec4(0.55, 0.38, 0.30, 1.6), vec4(0.02, 0.70, 0.27, 1.2),
-  vec4(-0.78, -0.02, 0.34, 1.0), vec4(0.78, -0.06, 0.34, 1.1), vec4(-0.02, 0.24, 0.36, 0.8),
-  vec4(-0.34, -0.26, 0.32, 0.9), vec4(0.34, -0.28, 0.31, 1.3)
-);
+vec4 flower(int i) {
+  if (i == 0) return vec4(-0.52, 0.42, 0.30, 1.4);
+  if (i == 1) return vec4(0.55, 0.38, 0.30, 1.6);
+  if (i == 2) return vec4(0.02, 0.70, 0.27, 1.2);
+  if (i == 3) return vec4(-0.78, -0.02, 0.34, 1.0);
+  if (i == 4) return vec4(0.78, -0.06, 0.34, 1.1);
+  if (i == 5) return vec4(-0.02, 0.24, 0.36, 0.8);
+  if (i == 6) return vec4(-0.34, -0.26, 0.32, 0.9);
+  return vec4(0.34, -0.28, 0.31, 1.3);
+}
 
 void flowerPal(int k, out vec3 deep, out vec3 mid, out vec3 tip) {
   k = k - (k / 6) * 6;
@@ -49,10 +55,10 @@ vec4 field(vec2 p, float t) {
   vec3 stemC = vec3(0.28, 0.56, 0.26);
   // stems and leaves
   for (int i = 0; i < NF; i++) {
-    vec4 f = FL[i];
+    vec4 f = flower(i);
     vec2 base = vec2(f.x * 0.12, -1.3);
     float grow = easeOut((t - f.w + 0.8) / 1.4);
-    float bulge = 0.12 * ((i % 2 == 0) ? 1.0 : -0.7) * sign(f.x + 0.001);
+    float bulge = 0.12 * (even(i) ? 1.0 : -0.7) * sign(f.x + 0.001);
     vec2 prev = base;
     float best = 1e3, bestH = 0.0;
     for (int s = 1; s <= 8; s++) {
@@ -70,7 +76,7 @@ vec4 field(vec2 p, float t) {
     // two leaves per stem
     for (int k = 0; k < 2; k++) {
       float fr = 0.38 + 0.2 * float(k);
-      float side = ((i + k) % 2 == 0) ? 1.0 : -1.0;
+      float side = even(i + k) ? 1.0 : -1.0;
       float lg = smoothstep(fr, fr + 0.25, grow);
       if (lg <= 0.0) continue;
       vec2 a0 = stemPoint(base, f.xy, bulge, fr * grow);
@@ -104,7 +110,7 @@ vec4 field(vec2 p, float t) {
   // flowers, back to front
   vec2 light = normalize(vec2(-0.5, 0.6));
   for (int i = 0; i < NF; i++) {
-    vec4 f = FL[i];
+    vec4 f = flower(i);
     float swell = smoothstep(f.w + 0.6, f.w + 1.8, t);
     float bloom = smoothstep(f.w + 1.6, f.w + 4.6, t);
     float breath = 0.07 * sin(t * 0.6 + float(i) * 0.9) * smoothstep(f.w + 4.0, f.w + 6.0, t);
@@ -155,7 +161,7 @@ vec4 field(vec2 p, float t) {
       l *= 0.75 + 0.35 * clamp(u * 2.0, 0.0, 1.0);
       if (v < 0.1) l *= 0.65;
       float spot = step(hash21(floor(vec2(u * 14.0, v * 8.0)) + kk * 3.1 + float(i)), 0.07) * step(0.12, u) * step(u, 0.5) * step(0.4, open);
-      l *= 1.0 - 0.6 * spot * float(i % 2 == 0);
+      l *= 1.0 - 0.6 * spot * float(even(i));
       pc = c; pl = clamp(l, 0.0, 1.0);
       hit = 1.0;
     }

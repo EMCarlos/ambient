@@ -30,6 +30,19 @@ export class AppPage {
     await expect(this.page.getByTestId('app-root')).toBeVisible()
   }
 
+  /** Keeps every toast that matches from now on, even if it is gone later. Returns a reader. */
+  async recordToasts(match: RegExp) {
+    const seen = await this.page.evaluateHandle((source) => {
+      const list: string[] = []
+      new MutationObserver(() => {
+        const text = document.body.innerText.split('\n').find((l) => new RegExp(source).test(l))
+        if (text && !list.includes(text)) list.push(text)
+      }).observe(document.body, { subtree: true, childList: true, characterData: true })
+      return list
+    }, match.source)
+    return () => seen.jsonValue()
+  }
+
   async goTo(label: 'Inicio' | 'Visuales' | 'Mapping' | 'Ajustes') {
     await this.tabs.getByRole('button', { name: label }).click()
   }

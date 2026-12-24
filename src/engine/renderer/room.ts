@@ -141,7 +141,7 @@ export class RoomRenderer {
     uOn: { value: 1 },
   }
 
-  constructor() {
+  constructor(private readonly renderer: THREE.WebGLRenderer) {
     this.target.texture.generateMipmaps = false
     this.target.texture.minFilter = THREE.LinearFilter
     this.scene.background = new THREE.Color(0x0d0907)
@@ -265,7 +265,8 @@ export class RoomRenderer {
   }
   pointerUp() { this.dragging = null }
 
-  render(r: THREE.WebGLRenderer, canvasW: number, canvasH: number, timeSec: number, on: boolean) {
+  render(canvasW: number, canvasH: number, timeSec: number, on: boolean) {
+    const r = this.renderer
     this.shared.uOn.value = on ? 1 : 0
     const dustU = (this.dust.material as THREE.ShaderMaterial).uniforms
     dustU.uTime!.value = this.reduced ? 0 : timeSec
