@@ -7,7 +7,7 @@ import { createProfile } from '@/profiles/factory'
 import { PRESET_BY_ID, type GradePresetId } from '@/profiles/presets'
 import { deleteMedia, deleteProfile, listMedia, listProfiles, saveMedia, saveProfile } from '@/profiles/repository'
 import { parseProfile, serializeProfile } from '@/profiles/serialize'
-import type { Profile } from '@/profiles/schema'
+import { copyName, MAX_NAME, type Profile } from '@/profiles/schema'
 import { loadPrefs, requestPersistence, savePrefs } from '@/lib/storage'
 import { buildPool, pickNext, pickPrevious, toggleFavorite } from '@/engine/visuals/selection'
 import { isMediaId, resolveParams } from '@/engine/visuals/meta'
@@ -187,18 +187,18 @@ export const useStore = create<AppStore>((set, get) => {
       get().patchSettings({ lastProfileId: id })
     },
     newProfile(name) {
-      const p = createProfile(name.trim() || 'Nuevo perfil')
+      const p = createProfile(name.trim().slice(0, MAX_NAME) || 'Nuevo perfil')
       set((s) => ({ profiles: [...s.profiles, p] }))
       void saveProfile(p)
       get().selectProfile(p.id)
       return p
     },
     renameProfile(name) {
-      mutate((p) => ({ ...p, name: name.trim() || p.name }))
+      mutate((p) => ({ ...p, name: name.trim().slice(0, MAX_NAME) || p.name }))
     },
     duplicateProfile() {
       const src = get().profile
-      const copy: Profile = { ...clone(src), id: newId('prof'), name: `${src.name} copia`, createdAt: Date.now() }
+      const copy: Profile = { ...clone(src), id: newId('prof'), name: copyName(src.name), createdAt: Date.now() }
       set((s) => ({ profiles: [...s.profiles, copy] }))
       void saveProfile(copy)
       get().selectProfile(copy.id)
@@ -272,7 +272,7 @@ export const useStore = create<AppStore>((set, get) => {
       const src = get().profile.surfaces.find((s) => s.id === id)
       if (!src) return
       get().beginEdit()
-      const copy = duplicateSurface(src)
+      const copy = { ...duplicateSurface(src), name: copyName(src.name) }
       mutate((p) => ({ ...p, surfaces: [...p.surfaces, copy] }))
       set({ selectedSurfaceId: copy.id })
     },

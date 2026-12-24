@@ -1,13 +1,16 @@
 import { z } from 'zod'
 
 export const SCHEMA_VERSION = 2
+export const MAX_NAME = 60
+/** A name the schema rejects would make the saved profile unreadable. */
+export const copyName = (name: string) => `${name.slice(0, MAX_NAME - 6)} copia`
 
 const vec2 = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/)
 
 export const surfaceSchema = z.object({
   id: z.string().min(1),
-  name: z.string().min(1).max(60),
+  name: z.string().min(1).max(MAX_NAME),
   kind: z.enum(['rect', 'quad', 'poly']),
   vertices: z.array(vec2).min(3).max(32),
   visible: z.boolean(),
@@ -34,7 +37,7 @@ const paramsSchema = z.object({
 export const profileSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   id: z.string().min(1),
-  name: z.string().min(1).max(60),
+  name: z.string().min(1).max(MAX_NAME),
   createdAt: z.number(),
   updatedAt: z.number(),
   output: z.object({ width: z.number().int().min(160).max(7680), height: z.number().int().min(90).max(4320) }),
