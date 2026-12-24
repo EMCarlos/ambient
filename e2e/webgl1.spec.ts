@@ -11,6 +11,10 @@ async function withoutWebGL2(page: import('@playwright/test').Page) {
   })
 }
 
+// With automatic quality a slow machine keeps changing the resolution, so no two pictures match.
+test.use({ skipTutorial: false })
+test.beforeEach(({ app }) => app.seedPrefs({ onboardingDone: true, lowPower: true, quality: 'low' }))
+
 test('sin WebGL 2 el proyector dibuja y anima igual', async ({ app }) => {
   await withoutWebGL2(app.page)
   await app.open('#/receiver')
@@ -38,14 +42,13 @@ test('sin WebGL 2 la rejilla de calibración sustituye al visual', async ({ app,
 
 test.describe('compilación de los visuales', () => {
   // Shaders do not depend on the device, so one project with a small picture is enough.
-  test.use({ viewport: { width: 400, height: 500 }, deviceScaleFactor: 1, skipTutorial: false })
+  test.use({ viewport: { width: 400, height: 500 }, deviceScaleFactor: 1 })
   test.skip(({ isMobile }) => isMobile, 'Los shaders no cambian con el dispositivo')
 
   for (const version of [1, 2]) {
     test(`todos los visuales compilan con WebGL ${version}`, async ({ app, home }) => {
       test.setTimeout(120_000)
       if (version === 1) await withoutWebGL2(app.page)
-      await app.seedPrefs({ onboardingDone: true, lowPower: true, quality: 'low' })
       await app.open()
       const failures = await app.recordToasts(/no pudo compilar/)
       const visuals = await home.visuals()
