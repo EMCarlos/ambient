@@ -55,6 +55,7 @@ test.describe('Criterios MVP', () => {
   test('el modo proyección es limpio y los controles solo aparecen con pulsación larga', async ({ home, projection }) => {
     await home.startProjection.click()
     await expect(projection.root).toBeVisible()
+    await expect(projection.drawnKitchen).toHaveCount(0)
     await expect(projection.page.getByRole('button')).toHaveCount(0)
     await projection.revealControls()
     await expect(projection.exit).toBeVisible()

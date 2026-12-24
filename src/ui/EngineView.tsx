@@ -6,8 +6,9 @@ import { KitchenBackdrop } from './KitchenBackdrop'
 /**
  * Hosts the singleton WebGL canvas. `flat` shows the projector output (over the demo backdrop when the
  * profile has one, screen-blended like a real projector); `room` shows it landing in a 3D kitchen.
+ * `onWall` is the projected picture itself: the wall is real there, so the drawn one is left out.
  */
-export function EngineView({ className = '', children, fit = 'aspect', view = 'flat' }: { className?: string; children?: ReactNode; fit?: 'aspect' | 'fill'; view?: EngineViewMode }) {
+export function EngineView({ className = '', children, fit = 'aspect', view = 'flat', onWall = false }: { className?: string; children?: ReactNode; fit?: 'aspect' | 'fill'; view?: EngineViewMode; onWall?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const output = useStore((s) => s.profile.output)
   const backdrop = useStore((s) => s.profile.backdrop)
@@ -17,7 +18,7 @@ export function EngineView({ className = '', children, fit = 'aspect', view = 'f
   useEffect(() => (hostRef.current ? engine.attach(hostRef.current, view) : undefined), [view])
 
   const style = fit === 'aspect' ? { aspectRatio: view === 'room' ? '3 / 2' : `${output.width} / ${output.height}` } : undefined
-  const flatBackdrop = backdrop && view === 'flat'
+  const flatBackdrop = backdrop && view === 'flat' && !onWall
   return (
     <div className={`relative overflow-hidden bg-black ${className}`} style={style} data-testid="engine-view" data-view={view}>
       {flatBackdrop && <KitchenBackdrop variant={backdropId ?? 'kitchen'} />}
