@@ -5,11 +5,13 @@ export class ReceiverPage {
   readonly code: Locator
   readonly status: Locator
   readonly qr: Locator
+  readonly drawnKitchen: Locator
 
   constructor(readonly page: Page) {
     this.root = page.getByTestId('receiver-root')
     this.code = page.getByTestId('receiver-code')
     this.status = page.getByTestId('receiver-status')
+    this.drawnKitchen = page.getByTestId('backdrop')
     this.qr = page.getByRole('img', { name: 'Código QR de emparejamiento' })
   }
 

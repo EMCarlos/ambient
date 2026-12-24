@@ -15,6 +15,7 @@ export function ReceiverScreen() {
   const c = useConnection()
   const profile = useStore((s) => s.profile)
   const blackout = useStore((s) => s.blackout)
+  const sleeping = useStore((s) => s.sleepAt !== null)
   const guide = useStore((s) => s.receivedGuide)
   /** null follows the default: visible until the first pairing. */
   const [asked, setAsked] = useState<boolean | null>(null)
@@ -72,10 +73,11 @@ export function ReceiverScreen() {
       data-visual={profile.visualId}
       data-surfaces={profile.surfaces.length}
       data-blackout={blackout}
+      data-sleep-timer={sleeping}
       data-pattern={guide.pattern}
       data-borders={guide.borders}
     >
-      <EngineView fit="fill" className="size-full" />
+      <EngineView fit="fill" onWall className="size-full" />
       {overlay && (
         <div className="absolute inset-0 grid place-items-center bg-bg/90 p-6">
           <div className="flex max-w-3xl flex-wrap items-center justify-center gap-10">

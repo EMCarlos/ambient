@@ -83,7 +83,7 @@ La rotación, el temporizador y la adopción del show pasan por `unattended` (`l
 ### Proyector
 
 - Código, token de PeerJS y estado de emparejamiento viven en `ambient:receiver:v1`. El token permite recuperar el mismo código tras un reinicio. Solo un receptor nunca emparejado puede cambiar de código.
-- Sin el iPhone sigue rotando y respeta el temporizador; solo se borra la guía. Al recargar restaura escena, visual y lista de rotación. La pausa, el blackout y el temporizador no se restauran.
+- Sin el iPhone sigue rotando y respeta el temporizador; solo se borra la guía. Al recargar restaura escena, visual y lista de rotación. También la pausa, el blackout y el temporizador; al apagar y encender el proyector solo se conserva el temporizador, para que nunca arranque a oscuras.
 - Perder la señalización no corta un canal abierto.
 - El código se muestra antes del primer emparejamiento o al pulsar OK. La primera pulsación pide pantalla completa. Se oculta a los 20 s, con OK o con Escape.
 - Dibuja a 30 FPS y mantiene la pantalla encendida, también en blackout.

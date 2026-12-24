@@ -95,7 +95,7 @@ test.describe('Modo Receptor (WebRTC con PeerJS)', () => {
     for (const [i, id] of visuals.slice(1).entries()) expect(id).toBe(following(visuals[i]!))
   })
 
-  test('al recargar, el receptor conserva código y superficies y el iPhone se reconecta solo', async ({ receiver, phone }) => {
+  test('al recargar, el receptor conserva código, superficies, temporizador y blackout, y el iPhone se reconecta solo', async ({ receiver, phone }) => {
     const code = await receiver.readyCode()
     await phone.home.pairWith(code)
     await phone.app.goTo('Mapping')
@@ -104,11 +104,20 @@ test.describe('Modo Receptor (WebRTC con PeerJS)', () => {
     await phone.studio.back.click()
     await phone.home.pickVisual('aurora', 'Cortinas del Norte')
     await receiver.expectVisual('aurora')
+    await expect(receiver.drawnKitchen).toHaveCount(0)
+    await phone.app.goTo('Ajustes')
+    await phone.settings.sleepIn('15 min')
+    await expect(receiver.root).toHaveAttribute('data-sleep-timer', 'true')
+    await phone.app.goTo('Inicio')
+    await phone.home.blackout.click()
+    await expect(receiver.root).toHaveAttribute('data-blackout', 'true')
 
     await new AppPage(receiver.page).waitForPersistedVisual('aurora')
     await receiver.page.reload()
     await expect(receiver.root).toHaveAttribute('data-surfaces', '7')
     await receiver.expectVisual('aurora')
+    await expect(receiver.root).toHaveAttribute('data-blackout', 'true')
+    await expect(receiver.root).toHaveAttribute('data-sleep-timer', 'true')
     await expect(receiver.code).toBeHidden()
     expect(await receiver.revealCode()).toBe(code)
     await receiver.page.keyboard.press('Escape')

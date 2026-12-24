@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { activeGuide, NO_GUIDE } from '@/engine/renderer/guide'
 import { isMediaId } from '@/engine/visuals/meta'
 import { isUnattended, lastSwitchAt, setLastSwitchAt, unattended } from '@/lib/playback'
-import { loadLocal, saveLocal } from '@/lib/storage'
+import { loadLocal, loadSession, saveLocal, saveSession } from '@/lib/storage'
 import type { Profile } from '@/profiles/schema'
 import { rotationPool, useStore, type AppStore } from '@/store'
 import { diffShow, EMPTY_OUTBOX, firstPairing, onHello, onShow, outputForScreen, patchFromWire, queuePatch, reconnectDelay, showToWire, unlink, type Outbox, type Show, type Step } from './link'
@@ -18,11 +18,14 @@ const SCENE_MS = 33
 const FIRST_PAIRING_ATTEMPTS = 5
 const PROJECTOR_KEY = 'ambient:projector:v1'
 const IDENTITY_KEY = 'ambient:receiver:v1'
+const SLEEP_KEY = 'ambient:receiver-sleep:v1'
+const PAUSE_KEY = 'ambient:receiver-pause:v1'
 const VERSION_MISMATCH = 'Versión de protocolo distinta. Actualiza ambas pantallas.'
 
 /** The token lets a restarted projector reclaim its code while the signalling server still holds the old session. */
 const identitySchema = z.object({ code: z.string().length(CODE_LENGTH), token: z.string().min(1), paired: z.boolean() })
 type Identity = z.infer<typeof identitySchema>
+const pauseSchema = z.object({ playing: z.boolean(), blackout: z.boolean() })
 
 type Timer = ReturnType<typeof setTimeout> | undefined
 
@@ -71,7 +74,10 @@ class ConnectionManager {
     const saved = identitySchema.safeParse(loadLocal(IDENTITY_KEY))
     this.setIdentity(saved.success ? saved.data : newIdentity())
     set({ role: 'receiver', status: 'connecting' })
+    restoreShow()
     this.unsub = useStore.subscribe((s, prev) => {
+      if (s.sleepAt !== prev.sleepAt) saveLocal(SLEEP_KEY, s.sleepAt)
+      if (s.playing !== prev.playing || s.blackout !== prev.blackout) saveSession(PAUSE_KEY, { playing: s.playing, blackout: s.blackout })
       if (diffShow(showOf(prev), showOf(s)) || lastSwitchAt() !== this.switchSent) this.sendShow()
     })
     this.attempt = () => this.register()
@@ -381,6 +387,21 @@ class ConnectionManager {
     useStore.setState({ receivedGuide: NO_GUIDE })
     set(IDLE)
   }
+}
+
+/**
+ * A reload must not turn a dark room bright or lose the sleep timer. Turning the projector on again does
+ * start lit, or it would look broken, so pause and blackout only live as long as the page session.
+ */
+function restoreShow() {
+  const sleepAt = loadLocal(SLEEP_KEY)
+  const pause = pauseSchema.safeParse(loadSession(PAUSE_KEY))
+  // A deadline that passed during the reload still counts. One from an earlier evening does not.
+  const due = typeof sleepAt === 'number' && (pause.success || sleepAt > Date.now())
+  useStore.getState().applyShow({ ...(pause.success && pause.data), sleepAt: due ? sleepAt : null })
+  const { playing, blackout } = useStore.getState()
+  saveSession(PAUSE_KEY, { playing, blackout })
+  if (!due) saveLocal(SLEEP_KEY, null)
 }
 
 const newIdentity = (): Identity => ({ code: generateCode(), token: Math.random().toString(36).slice(2), paired: false })

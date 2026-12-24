@@ -25,6 +25,10 @@ export class SettingsPage {
     this.interval = page.getByRole('slider', { name: 'Cambiar cada' })
   }
 
+  sleepIn(label: string) {
+    return this.page.getByRole('radiogroup', { name: 'Temporizador de apagado' }).getByRole('radio', { name: label, exact: true }).click()
+  }
+
   /** Rotates through the named visuals, in that order. */
   async rotate(names: string[], everySec: number) {
     await this.autoplay.click()
