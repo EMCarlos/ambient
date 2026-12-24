@@ -69,6 +69,7 @@ El iPhone no escribe el show: pide cambios con `show-set` y adopta lo que el pro
 - Con toques sin confirmar, el iPhone los envía. Sobreviven a un corte de conexión, pero no a cerrar la app.
 - Sin toques pendientes, adopta el show del proyector.
 - Un `show` cuyo `ack` no es el último `seq` se ignora, para que un eco tardío no revierta un toque nuevo.
+- El `hello` del proyector trae el último `seq` que aplicó. Si coincide con el del iPhone, el toque llegó y solo se perdió la confirmación, así que no se repite. Un temporizador vencido sin conexión se descarta.
 - En el primer emparejamiento el proyector recibe el show completo del iPhone.
 
 La rotación, el temporizador y la adopción del show pasan por `unattended` (`lib/playback.ts`) y por eso nunca cuentan como toques.
@@ -76,15 +77,16 @@ La rotación, el temporizador y la adopción del show pasan por `unattended` (`l
 ### iPhone
 
 - Recuerda el código (`ambient:projector:v1`) y se conecta al abrir la app. Reintenta sin límite, con espera de hasta 15 s, y al instante cuando la página vuelve a verse o vuelve la red. Oculta no llama.
-- Un primer emparejamiento falla con un mensaje tras 5 intentos. **Olvidar proyector** borra el código.
+- Un primer emparejamiento falla con un mensaje tras 5 intentos. **Olvidar proyector** borra el código; cancelar un intento con otro código vuelve al recordado.
 - No rota ni ejecuta el temporizador mientras controla un proyector. La excepción es la pantalla de proyección sin conexión, por si el iPhone está duplicado en la pared.
-- Si la relación de aspecto del proyector difiere más de 1 % de la salida del perfil, ajusta la salida a esa pantalla.
+- Si la relación de aspecto del proyector difiere más de 1 % de la salida del perfil, ajusta la salida a esa pantalla, también al cambiar de perfil.
 
 ### Proyector
 
 - Código, token de PeerJS y estado de emparejamiento viven en `ambient:receiver:v1`. El token permite recuperar el mismo código tras un reinicio. Solo un receptor nunca emparejado puede cambiar de código.
 - Sin el iPhone sigue rotando y respeta el temporizador; solo se borra la guía. Al recargar restaura escena, visual y lista de rotación. También la pausa, el blackout y el temporizador; al apagar y encender el proyector solo se conserva el temporizador, para que nunca arranque a oscuras.
-- Perder la señalización no corta un canal abierto.
+- Perder la señalización no corta un canal abierto. Si el servidor no contesta en el plazo, vuelve a registrarse.
+- Si se pierde la GPU, la pared queda en negro. A los 15 s sin recuperarla, recarga la página.
 - El código se muestra antes del primer emparejamiento o al pulsar OK. La primera pulsación pide pantalla completa. Se oculta a los 20 s, con OK o con Escape.
 - Dibuja a 30 FPS y mantiene la pantalla encendida, también en blackout.
 
