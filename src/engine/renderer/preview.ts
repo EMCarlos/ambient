@@ -3,7 +3,7 @@ import { BASE_PARAMS } from '@/engine/visuals/types'
 import { resolveParams, isMediaId } from '@/engine/visuals/meta'
 import { fallbackFactory, loadVisualFactory } from '@/engine/visuals/registry'
 import type { VisualInstance } from '@/engine/visuals/runtime'
-import { supportsWebGL2 } from './engine'
+import { webglVersion } from './support'
 
 interface Slot { id: string; canvas: HTMLCanvasElement; visible: boolean }
 
@@ -24,7 +24,7 @@ class PreviewHub {
   paused = false
 
   private ensureRenderer() {
-    if (this.renderer || !supportsWebGL2()) return
+    if (this.renderer || webglVersion() < 2) return
     this.canvas = document.createElement('canvas')
     this.canvas.width = W
     this.canvas.height = H

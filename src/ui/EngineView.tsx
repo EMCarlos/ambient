@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { engine, type EngineViewMode } from '@/engine/renderer/engine'
+import { graphicsInfo } from '@/engine/renderer/support'
 import { useStore } from '@/store'
 import { KitchenBackdrop } from './KitchenBackdrop'
 
@@ -23,7 +24,7 @@ export function EngineView({ className = '', children, fit = 'aspect', view = 'f
     <div className={`relative overflow-hidden bg-black ${className}`} style={style} data-testid="engine-view" data-view={view}>
       {flatBackdrop && <KitchenBackdrop variant={backdropId ?? 'kitchen'} />}
       <div ref={hostRef} className="absolute inset-0" style={flatBackdrop ? { mixBlendMode: 'screen' } : undefined} />
-      {status === 'unsupported' && <EngineMessage title="WebGL 2 no disponible" text="Este navegador no puede ejecutar los visuales. Prueba con Safari reciente o Chrome." />}
+      {status === 'unsupported' && <EngineMessage title="Este navegador no puede dibujar los visuales" text="Actualízalo o usa otro. En la app del proyector, actualiza Android System WebView." detail={graphicsInfo()} />}
       {status === 'error' && <EngineMessage title="No se pudo iniciar el motor" text="Recarga la página. Si persiste, reinicia el navegador." />}
       {status === 'lost' && !onWall && <EngineMessage title="Recuperando la gráfica…" text="El navegador liberó la GPU. Se restaurará solo." />}
       {children}
@@ -31,11 +32,12 @@ export function EngineView({ className = '', children, fit = 'aspect', view = 'f
   )
 }
 
-function EngineMessage({ title, text }: { title: string; text: string }) {
+function EngineMessage({ title, text, detail }: { title: string; text: string; detail?: string }) {
   return (
     <div role="alert" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-bg/90 p-6 text-center">
       <div className="font-display text-lg">{title}</div>
       <p className="max-w-xs text-sm text-text-2">{text}</p>
+      {detail && <p className="mt-2 font-mono text-xs text-text-3">{detail}</p>}
     </div>
   )
 }

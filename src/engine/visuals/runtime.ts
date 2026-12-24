@@ -1,10 +1,11 @@
 import type * as THREE from 'three'
+import type { Renderer } from '@/engine/renderer/gl1'
 import { buildFragment } from './prelude'
 import { Pass, type FrameInputs } from './pass'
 
 export interface VisualInstance {
   /** Renders one frame into `target`. `width`/`height` are the target size. */
-  render(renderer: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget | null, frame: FrameInputs, width: number, height: number): void
+  render(renderer: Renderer, target: THREE.WebGLRenderTarget | null, frame: FrameInputs, width: number, height: number): void
   dispose(): void
 }
 

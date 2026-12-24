@@ -25,6 +25,19 @@ export class HomePage {
     return this.page.getByTestId(`visual-${id}`).first()
   }
 
+  /** Every card in the fan, in order. */
+  visuals() {
+    return this.page.locator('[data-testid^="visual-"]').evaluateAll((cards) => {
+      const all = cards.map((c) => ({ id: c.getAttribute('data-testid')!.slice(7), name: c.querySelector('[aria-label^="Usar "]')?.getAttribute('aria-label')?.slice(5) ?? '' }))
+      return all.filter((v, i) => v.name && all.findIndex((o) => o.id === v.id) === i)
+    })
+  }
+
+  /** Waits until a frame of the picked visual was drawn, so its shader has been compiled. */
+  async expectDrawn(id: string) {
+    await expect(this.engine.locator('canvas')).toHaveAttribute('data-visual', id, { timeout: 15_000 })
+  }
+
   async pickVisual(id: string, name: string) {
     await this.visualCard(id).getByRole('button', { name: `Usar ${name}` }).click()
     await expect(this.activeVisual).toHaveText(name)

@@ -5,6 +5,7 @@ import { triangulate } from '@/engine/mapping/triangulate'
 import type { Surface } from '@/engine/mapping/types'
 import type { Pattern } from '@/store/types'
 import { GRADE_GLSL } from './colorPipeline'
+import type { Renderer } from './gl1'
 
 const VERT = /* glsl */ `
 in vec3 position;
@@ -69,6 +70,11 @@ void main() {
   fragColor = vec4(col, uOpacity);
 }`
 
+const BORDER_FRAG = /* glsl */ `
+precision highp float;
+out vec4 fragColor;
+void main() { fragColor = vec4(1.0); }`
+
 interface SurfaceDraw {
   mesh: THREE.Mesh
   material: THREE.RawShaderMaterial
@@ -96,9 +102,9 @@ export class ProjectionRenderer {
   private scene = new THREE.Scene()
   private camera = new THREE.OrthographicCamera(0, 1, 0, 1, -1, 1)
   private draws = new Map<string, SurfaceDraw>()
-  private borderMat = new THREE.LineBasicMaterial({ color: 0xffffff, depthTest: false })
+  private borderMat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: BORDER_FRAG, depthTest: false, depthWrite: false })
 
-  constructor(private readonly renderer: THREE.WebGLRenderer) {}
+  constructor(private readonly renderer: Renderer) {}
 
   render(f: ProjectionFrame, canvasW: number, canvasH: number, target: THREE.WebGLRenderTarget | null = null) {
     const r = this.renderer

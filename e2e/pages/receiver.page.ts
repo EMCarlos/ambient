@@ -5,12 +5,14 @@ export class ReceiverPage {
   readonly code: Locator
   readonly status: Locator
   readonly qr: Locator
+  readonly graphics: Locator
   readonly drawnKitchen: Locator
 
   constructor(readonly page: Page) {
     this.root = page.getByTestId('receiver-root')
     this.code = page.getByTestId('receiver-code')
     this.status = page.getByTestId('receiver-status')
+    this.graphics = page.getByTestId('graphics')
     this.drawnKitchen = page.getByTestId('backdrop')
     this.qr = page.getByRole('img', { name: 'Código QR de emparejamiento' })
   }
@@ -45,6 +47,13 @@ export class ReceiverPage {
       await expect(this.code).toBeVisible({ timeout: 1000 })
     }).toPass()
     return this.code.textContent()
+  }
+
+  async hideCode() {
+    await expect(async () => {
+      await this.page.keyboard.press('Enter')
+      await expect(this.code).toBeHidden({ timeout: 1000 })
+    }).toPass()
   }
 
   async expectMoving() {
