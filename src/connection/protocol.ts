@@ -1,16 +1,36 @@
 import { z } from 'zod'
 import { profileSchema } from '@/profiles/schema'
 
-export const PROTOCOL_VERSION = 1
+export const PROTOCOL_VERSION = 2
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 export const CODE_LENGTH = 6
 export const peerIdFor = (code: string) => `ambient-${code.toUpperCase()}`
 export const MAX_MEDIA_BYTES = 25 * 1024 * 1024
 export const CHUNK_BYTES = 48 * 1024
 
+/** Durations are relative so the two clocks never have to agree. */
+const showSchema = z.object({
+  visualId: z.string().min(1),
+  playing: z.boolean(),
+  blackout: z.boolean(),
+  sleepInMs: z.number().min(0).nullable(),
+  sinceSwitchMs: z.number().min(0),
+})
+
 export const messageSchema = z.discriminatedUnion('t', [
-  z.object({ t: z.literal('hello'), role: z.enum(['controller', 'receiver']), v: z.number() }),
-  z.object({ t: z.literal('sync'), profile: profileSchema, playing: z.boolean(), blackout: z.boolean() }),
+  z.object({
+    t: z.literal('hello'),
+    role: z.enum(['controller', 'receiver']),
+    v: z.number(),
+    screen: z.object({ width: z.number().positive(), height: z.number().positive() }).optional(),
+    show: showSchema.optional(),
+    /** Last `show-set` the projector applied, from this or an earlier connection. */
+    ack: z.number().int().min(0).default(0),
+  }),
+  z.object({ t: z.literal('scene'), profile: profileSchema, pool: z.array(z.string()) }),
+  z.object({ t: z.literal('show-set'), seq: z.number().int().min(1), patch: showSchema.omit({ sinceSwitchMs: true }).partial() }),
+  z.object({ t: z.literal('show'), ack: z.number().int().min(0), show: showSchema }),
+  z.object({ t: z.literal('guide'), pattern: z.enum(['none', 'grid', 'red', 'green', 'blue', 'white']), borders: z.boolean() }),
   z.object({ t: z.literal('ping'), ts: z.number() }),
   z.object({ t: z.literal('pong'), ts: z.number() }),
   z.object({ t: z.literal('media-offer'), id: z.string(), name: z.string(), mime: z.string(), size: z.number(), type: z.enum(['image', 'video']) }),
@@ -20,6 +40,9 @@ export const messageSchema = z.discriminatedUnion('t', [
 ])
 
 export type Message = z.infer<typeof messageSchema>
+export type MessageOf<T extends Message['t']> = Extract<Message, { t: T }>
+export type ShowWire = z.infer<typeof showSchema>
+export type ShowPatchWire = MessageOf<'show-set'>['patch']
 
 export function generateCode(rng: () => number = Math.random): string {
   let s = ''

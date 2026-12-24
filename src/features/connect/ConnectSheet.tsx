@@ -24,13 +24,14 @@ export function readConnectParam(): string | null {
 
 export function ConnectSheet({ open, onClose, onDisconnect }: { open: boolean; onClose: () => void; onDisconnect: () => void }) {
   const [initialCode] = useState(() => readConnectParam())
-  const [mode, setMode] = useState<Mode>(initialCode ? 'receiver' : 'airplay')
+  const [picked, setMode] = useState<Mode | null>(null)
   const [code, setCode] = useState(initialCode?.toUpperCase() ?? '')
   const conn = useConnection()
   const go = useStore((s) => s.go)
 
-  const busy = conn.status === 'connecting' || conn.status === 'reconnecting'
-  const valid = normalizeCode(code) !== null
+  const mode = picked ?? (initialCode || conn.role === 'controller' ? 'receiver' : 'airplay')
+  const target = normalizeCode(code)
+  const busy = conn.status !== 'connected' && conn.role === 'controller' && target === conn.code
 
   return (
     <Sheet open={open} title="Conectar proyector" onClose={onClose} tall>
@@ -80,10 +81,10 @@ export function ConnectSheet({ open, onClose, onDisconnect }: { open: boolean; o
             />
           </label>
           <div className="flex gap-2">
-            <Button variant="primary" className="flex-1" disabled={!valid || busy} onClick={() => void connection.connectController(code)} icon={busy ? <Loader2 size={18} className="animate-spin" /> : <QrCode size={18} />}>
+            <Button variant="primary" className="flex-1" disabled={!target || busy} onClick={() => connection.connectController(code)} icon={busy ? <Loader2 size={18} className="animate-spin" /> : <QrCode size={18} />}>
               {busy ? 'Conectando…' : 'Conectar'}
             </Button>
-            {conn.role === 'controller' && <Button onClick={onDisconnect}>Desconectar</Button>}
+            {conn.role === 'controller' && <Button onClick={onDisconnect}>{conn.paired ? 'Olvidar proyector' : 'Cancelar'}</Button>}
           </div>
           <ConnStatus />
         </div>
@@ -116,13 +117,15 @@ export function ConnectSheet({ open, onClose, onDisconnect }: { open: boolean; o
 
 function ConnStatus() {
   const c = useConnection()
-  if (c.role !== 'controller' && c.status === 'idle') return null
-  const label = { idle: 'Sin conexión', connecting: 'Conectando…', connected: 'Conectado', reconnecting: 'Reconectando…', disconnected: 'Desconectado', failed: 'Falló la conexión' }[c.status]
-  const tone = c.status === 'connected' ? 'text-cyan' : c.status === 'failed' || c.status === 'disconnected' ? 'text-danger' : 'text-warn'
+  if (c.status === 'idle') return null
+  const away = c.paired && c.status !== 'connected'
+  const label = c.status === 'connected' ? 'Conectado' : c.status === 'failed' ? 'Falló la conexión' : away ? `Buscando el proyector ${c.code}` : c.status === 'connecting' ? 'Conectando…' : 'Reintentando…'
+  const tone = c.status === 'connected' ? 'text-cyan' : c.status === 'failed' ? 'text-danger' : 'text-warn'
   return (
     <div role="status" className="rounded-control bg-surface-2 p-3 text-sm" data-testid="conn-status">
       <div className={tone}>{label}{c.latencyMs != null && c.status === 'connected' ? `, ${c.latencyMs} ms` : ''}</div>
       {c.error && <div className="mt-1 text-text-2">{c.error}</div>}
+      {away && !c.error && <div className="mt-1 text-text-2">Puede estar apagado o dormido. Se conectará solo cuando responda y recibirá los cambios que hagas aquí.</div>}
       {c.transfer && <div className="mt-1 text-text-2">Enviando “{c.transfer.name}” {Math.round(c.transfer.progress * 100)}%</div>}
     </div>
   )

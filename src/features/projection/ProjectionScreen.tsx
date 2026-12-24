@@ -70,7 +70,7 @@ export function ProjectionScreen() {
       onPointerCancel={onPointerEnd}
       onTouchStart={onTouchStart}
     >
-      <EngineView fit="fill" className="size-full" />
+      <EngineView fit="fill" onWall className="size-full" />
       {controls && (
         <div className="safe-b safe-t absolute inset-x-0 bottom-0 flex items-center justify-center gap-3 p-4" onPointerDown={(e) => { e.stopPropagation(); showControls() }}>
           <IconButton label="Salir de proyección" onClick={exit}><ChevronLeft size={22} /></IconButton>

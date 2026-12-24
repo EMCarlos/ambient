@@ -5,6 +5,7 @@ import { useStore } from '@/store'
 import { audioReactive } from '@/engine/audio/audioReactive'
 import { ProjectionRenderer } from './projection'
 import { RoomRenderer } from './room'
+import { activeGuide } from './guide'
 import { Governor, QUALITY } from './quality'
 import type { Surface } from '@/engine/mapping/types'
 
@@ -95,6 +96,10 @@ class Engine {
       this.visuals = new VisualEngine(this.renderer, (id) => useStore.getState().setToast(`El visual “${id}” no pudo compilar; se usa uno de respaldo.`))
       this.projection = new ProjectionRenderer(this.renderer)
       this.room = new RoomRenderer()
+      useStore.subscribe((s, prev) => {
+        if (s.media === prev.media) return
+        for (const m of s.media) if (!prev.media.includes(m)) void this.visuals?.retry(`media:${m.id}`)
+      })
       store.setEngineStatus('ok')
     } catch {
       store.setEngineStatus('error')
@@ -105,6 +110,7 @@ class Engine {
     if (this.running || !this.renderer) return
     this.running = true
     this.lastTick = performance.now()
+    this.lastFrame = 0
     this.raf = requestAnimationFrame(this.loop)
   }
 
@@ -116,18 +122,22 @@ class Engine {
   private loop = (now: number) => {
     if (!this.running) return
     this.raf = requestAnimationFrame(this.loop)
-    if (document.hidden || this.lost || !this.renderer || !this.visuals || !this.projection || !this.host) return
+    if (document.hidden || this.lost || !this.renderer || !this.visuals || !this.projection || !this.host) {
+      this.lastFrame = 0
+      return
+    }
 
     const st = useStore.getState()
     const { settings } = st
-    const fps = settings.lowPower ? 30 : settings.fps
+    const fps = settings.lowPower || st.screen === 'receiver' ? 30 : settings.fps
     const interval = 1000 / fps
     if (!this.forceDraw && now - this.lastFrame < interval - 2) return
     const dtMs = Math.min(100, now - this.lastTick)
+    // A pause is not a slow frame, so the first frame after one is not measured.
+    if (settings.quality === 'auto' && this.lastFrame) this.governor.tick(now - this.lastFrame, interval)
     this.lastTick = now
     this.lastFrame = now
     this.forceDraw = false
-    const t0 = performance.now()
 
     const profile = st.profile
     const aspect = profile.output.width / profile.output.height
@@ -188,7 +198,6 @@ class Engine {
       return { a: textures.get(this.displayId) ?? null, b: textures.get(this.targetId) ?? null, mix }
     }
 
-    const showCal = st.screen === 'studio' || st.screen === 'onboarding'
     const room = this.view === 'room' ? this.room : null
     if (room) room.sync(profile.surfaces, aspect)
     this.projection.render(
@@ -198,8 +207,7 @@ class Engine {
         aspect,
         grade: profile.grade,
         texFor,
-        pattern: (showCal && (st.screen !== 'studio' || st.studioMode === 'edit')) || st.screen === 'projection' ? st.calibration.pattern : 'none',
-        borders: showCal && st.calibration.borders && st.studioMode === 'edit',
+        ...activeGuide(st),
         blackout,
       },
       room ? room.target.width : this.canvas.width,
@@ -208,9 +216,6 @@ class Engine {
     )
     if (room) room.render(this.renderer, this.canvas.width, this.canvas.height, now / 1000, !blackout)
 
-    // governor + fps meter
-    const frameMs = performance.now() - t0
-    if (settings.quality === 'auto') this.governor.tick(frameMs, interval, dtMs)
     this.frames++
     if (now - this.fpsStamp >= 500) {
       const value = Math.round((this.frames * 1000) / (now - this.fpsStamp))

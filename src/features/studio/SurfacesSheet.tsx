@@ -1,5 +1,7 @@
 import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { VISUALS } from '@/engine/visuals/meta'
+import { MAX_NAME } from '@/profiles/schema'
 import { useStore } from '@/store'
 import { Button, IconButton } from '@/ui/Button'
 import { Section, Segmented, Slider, Toggle } from '@/ui/Controls'
@@ -49,15 +51,7 @@ export function SurfacesSheet({ open, onClose }: { open: boolean; onClose: () =>
 
       {sel ? (
         <Section title={`Ajustes de ${sel.name}`}>
-          <label className="block space-y-1">
-            <span className="text-sm text-text-2">Nombre</span>
-            <input
-              aria-label="Nombre de la superficie"
-              value={sel.name}
-              onChange={(e) => st().updateSurface(sel.id, { name: e.target.value })}
-              className="min-h-11 w-full rounded-control border border-line bg-surface-2 px-3"
-            />
-          </label>
+          <SurfaceName key={sel.id} name={sel.name} onRename={(name) => st().updateSurface(sel.id, { name })} />
           <Toggle label="Máscara" hint="Pinta negro encima para tapar objetos o ventanas." checked={sel.mask} onChange={(v) => st().updateSurface(sel.id, { mask: v }, true)} />
           <Slider label="Opacidad" value={sel.opacity} min={0} max={1} step={0.01} onChange={(v) => st().updateSurface(sel.id, { opacity: v })} onCommit={() => st().beginEdit()} />
           <Slider label="Brillo" value={sel.brightness} min={0} max={2} step={0.01} onChange={(v) => st().updateSurface(sel.id, { brightness: v })} onCommit={() => st().beginEdit()} />
@@ -94,5 +88,26 @@ export function SurfacesSheet({ open, onClose }: { open: boolean; onClose: () =>
         <p className="text-sm text-text-2">Selecciona una superficie para ajustar su apariencia.</p>
       )}
     </Sheet>
+  )
+}
+
+/** The field may be empty while typing. The surface keeps its last valid name until there is a new one. */
+function SurfaceName({ name, onRename }: { name: string; onRename: (name: string) => void }) {
+  const [draft, setDraft] = useState(name)
+  return (
+    <label className="block space-y-1">
+      <span className="text-sm text-text-2">Nombre</span>
+      <input
+        aria-label="Nombre de la superficie"
+        value={draft}
+        maxLength={MAX_NAME}
+        onChange={(e) => {
+          setDraft(e.target.value)
+          if (e.target.value.trim()) onRename(e.target.value)
+        }}
+        onBlur={() => setDraft(name)}
+        className="min-h-11 w-full rounded-control border border-line bg-surface-2 px-3"
+      />
+    </label>
   )
 }

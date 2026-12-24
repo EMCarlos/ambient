@@ -4,11 +4,13 @@ export class ProjectionPage {
   readonly root: Locator
   readonly controls: Locator
   readonly exit: Locator
+  readonly drawnKitchen: Locator
 
   constructor(readonly page: Page) {
     this.root = page.getByTestId('projection-root')
     this.controls = page.getByRole('button', { name: 'Salir de proyección' })
     this.exit = this.controls
+    this.drawnKitchen = page.getByTestId('backdrop')
   }
 
   async revealControls() {

@@ -2,7 +2,7 @@
 export function KitchenBackdrop({ variant = 'kitchen' }: { variant?: 'kitchen' | 'art' }) {
   if (variant === 'art') return <ArtBackdrop />
   return (
-    <svg viewBox="0 0 160 90" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
+    <svg viewBox="0 0 160 90" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden data-testid="backdrop">
       <defs>
         <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#1d1714" />
@@ -35,7 +35,7 @@ export function KitchenBackdrop({ variant = 'kitchen' }: { variant?: 'kitchen' |
 function ArtBackdrop() {
   const panels = ['32,19.8 54.4,18 56,66.6 33.6,69.3', '64,10.8 96,9 97.6,72 65.6,73.8', '107.2,25.2 140.8,23.4 142.4,46.8 108.8,48.6']
   return (
-    <svg viewBox="0 0 160 90" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
+    <svg viewBox="0 0 160 90" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden data-testid="backdrop">
       <rect width="160" height="90" fill="#100b09" />
       <rect y="78" width="160" height="12" fill="#070504" />
       {panels.map((points) => (
