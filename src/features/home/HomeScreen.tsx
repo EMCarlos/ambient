@@ -8,7 +8,7 @@ import { useStore } from '@/store'
 import { Button, IconButton } from '@/ui/Button'
 import { EngineView } from '@/ui/EngineView'
 import { GelStrip } from '@/ui/VisualCard'
-import { ConnectSheet } from '@/features/connect/ConnectSheet'
+import { ConnectSheet, readConnectParam } from '@/features/connect/ConnectSheet'
 
 /** Re-renders every `ms` so countdowns stay current. */
 function useNow(ms: number) {
@@ -51,7 +51,7 @@ export function HomeScreen() {
   const showFps = useStore((s) => s.settings.showFps)
   const s = useStore.getState
   const conn = useConnection()
-  const [connectOpen, setConnectOpen] = useState(false)
+  const [connectOpen, setConnectOpen] = useState(() => readConnectParam() !== null)
   const fanRef = useRef<HTMLDivElement>(null)
 
   const visual = VISUAL_BY_ID.get(profile.visualId)
@@ -62,6 +62,14 @@ export function HomeScreen() {
     const el = fanRef.current?.querySelector<HTMLElement>('[data-on="true"]')
     el?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' as ScrollBehavior })
   }, [profile.visualId])
+
+  // The projector's QR opens this address. Scanning it is the request to connect, and a reload must not repeat it.
+  useEffect(() => {
+    const code = readConnectParam()
+    if (!code) return
+    window.history.replaceState(null, '', '#/home')
+    connection.connectController(code)
+  }, [])
 
   const connected = conn.role === 'controller' && conn.status === 'connected'
   const connectLabel = connected

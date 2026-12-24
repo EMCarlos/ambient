@@ -44,6 +44,10 @@ export class HomePage {
     await this.connectDialog.getByRole('button', { name: 'Cerrar' }).click()
   }
 
+  async expectPairedInDialog() {
+    await expect(this.connStatus).toContainText('Conectado', { timeout: 45_000 })
+  }
+
   /** The button reports the live connection without opening the dialog. */
   async expectConnected() {
     await expect(this.connectOpen).toContainText('Conectado', { timeout: 45_000 })

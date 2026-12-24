@@ -27,6 +27,14 @@ class Phone {
     await this.app.open('#/home')
   }
 
+  /** The camera opens the address inside the QR in a new page. */
+  async scanQr(code: string) {
+    await this.close()
+    this.app = new AppPage(await this.context.newPage())
+    this.home = new HomePage(this.app.page)
+    await this.app.open(`#/home?connect=${code}`)
+  }
+
   close() {
     return this.app.page.close()
   }
@@ -61,6 +69,14 @@ test.describe('Modo Receptor (WebRTC con PeerJS)', () => {
     await expect(receiver.qr).toBeVisible()
     await phone.home.pairWith(code)
     await expect(receiver.code).toBeHidden()
+  })
+
+  test('escanear el QR abre la app y conecta sin escribir nada', async ({ receiver, phone }) => {
+    const code = await receiver.readyCode()
+    await phone.scanQr(code)
+    await phone.home.expectPairedInDialog()
+    await receiver.expectConnected()
+    await expect(phone.app.page).toHaveURL(/#\/home$/)
   })
 
   test('sin el iPhone la pared sigue rotando sin mostrar el código, y al volver el iPhone adopta lo que hay', async ({ receiver, phone }) => {
