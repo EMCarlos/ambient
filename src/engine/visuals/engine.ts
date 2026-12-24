@@ -53,6 +53,12 @@ export class VisualEngine {
     return p
   }
 
+  /** Drops the fallback of a visual that failed, so the next frame loads it again. */
+  async retry(id: string) {
+    await this.loading.get(id)
+    if (this.failed.delete(id)) this.release(id)
+  }
+
   setSize(width: number, height: number) {
     const w = Math.max(16, Math.round(width))
     const h = Math.max(16, Math.round(height))

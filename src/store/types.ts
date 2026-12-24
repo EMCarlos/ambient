@@ -44,4 +44,10 @@ export interface Calibration {
   ids: boolean
 }
 
+/** Calibration help drawn over the visuals. */
+export interface Guide {
+  pattern: Pattern
+  borders: boolean
+}
+
 export type { Profile, MediaInfo }

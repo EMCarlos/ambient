@@ -12,7 +12,7 @@ import { loadPrefs, requestPersistence, savePrefs } from '@/lib/storage'
 import { buildPool, pickNext, pickPrevious, toggleFavorite } from '@/engine/visuals/selection'
 import { resolveParams } from '@/engine/visuals/meta'
 import type { VisualParams } from '@/engine/visuals/types'
-import { DEFAULT_SETTINGS, type Calibration, type EngineStatus, type MediaInfo, type Pattern, type Screen, type Settings } from './types'
+import { DEFAULT_SETTINGS, type Calibration, type EngineStatus, type Guide, type MediaInfo, type Pattern, type Screen, type Settings } from './types'
 
 export interface ToastAction { label: string; run: () => void }
 
@@ -35,6 +35,8 @@ export interface AppStore {
   blackout: boolean
   studioMode: 'edit' | 'preview'
   calibration: Calibration
+  /** Guide sent by the iPhone while this device is the projector. */
+  receivedGuide: Guide
   fps: number
   toast: string | null
   toastAction: ToastAction | null
@@ -124,6 +126,7 @@ export const useStore = create<AppStore>((set, get) => {
     blackout: false,
     studioMode: 'edit',
     calibration: { pattern: 'none', borders: true, ids: true },
+    receivedGuide: { pattern: 'none', borders: false },
     fps: 0,
     toast: null,
     toastAction: null,
