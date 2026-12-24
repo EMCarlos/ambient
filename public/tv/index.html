@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#120d0a">
+<title>AMBIENT para el proyector</title>
+<link rel="icon" href="../icon.svg">
+<style>
+  :root { color-scheme: dark; font: 22px/1.5 system-ui, sans-serif; background: #120d0a; color: #f4ede4; }
+  body { margin: 0; min-height: 100vh; box-sizing: border-box; padding: 6vh 6vw; display: flex; flex-wrap: wrap; align-items: center; gap: 5vw; }
+  main { flex: 1 1 420px; }
+  h1 { margin: 0 0 .4em; font-size: 2em; line-height: 1.1; }
+  p { margin: 0 0 1.4em; color: #b9ab9b; max-width: 34em; }
+  a { display: block; max-width: 22em; box-sizing: border-box; margin-bottom: .8em; padding: .8em 1.2em; border: 2px solid #463a31; border-radius: 14px; color: #f4ede4; text-decoration: none; text-align: center; }
+  a.main { background: #ffb000; border-color: #ffb000; color: #1f1400; font-weight: 700; }
+  a:focus { outline: 5px solid #f4ede4; outline-offset: 4px; }
+  ol { flex: 1 1 360px; margin: 0; padding: 0 0 0 1.4em; }
+  li { margin-bottom: .9em; padding-left: .3em; }
+  li::marker { color: #ffb000; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AMBIENT en tu proyector</h1>
+  <p>Instala la app una sola vez. Después se actualiza sola y tu iPhone queda libre.</p>
+  <a class="main" id="download" href="ambient.apk" download="ambient.apk">Descargar la app</a>
+  <a href="../#/receiver">Usar sin instalar</a>
+</main>
+<ol>
+  <li>Pulsa <b>Descargar la app</b> con el botón OK del control.</li>
+  <li>Abre el archivo descargado, <b>ambient.apk</b>.</li>
+  <li>Si Android lo pide, permite que este navegador <b>instale apps desconocidas</b> y vuelve atrás.</li>
+  <li>Abre <b>AMBIENT</b> y escanea el código con la cámara del iPhone.</li>
+</ol>
+<script>document.getElementById('download').focus()</script>
+</body>
+</html>
