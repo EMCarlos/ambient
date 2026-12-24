@@ -43,7 +43,7 @@ export function App() {
         {screen === 'projection' && <ProjectionScreen />}
       </Suspense>
       {chrome && <TabBar />}
-      <Toast />
+      {screen !== 'receiver' && screen !== 'projection' && <Toast />}
     </div>
   )
 }
