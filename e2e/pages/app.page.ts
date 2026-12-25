@@ -56,10 +56,16 @@ export class AppPage {
     await expect.poll(async () => (await this.persistedProfiles()).map((p) => p.visualId)).toContain(id)
   }
 
+  /** The last surface of the saved profile that has this many. */
+  async persistedSurface(count: number) {
+    await this.waitForPersistedSurfaces(count)
+    return (await this.persistedProfiles()).find((p) => p.surfaces.length === count)!.surfaces.at(-1)!
+  }
+
   private persistedProfiles() {
     return this.page.evaluate(
       () =>
-        new Promise<{ surfaces: unknown[]; visualId: string }[]>((resolve) => {
+        new Promise<{ surfaces: { vertices: { x: number; y: number }[] }[]; visualId: string }[]>((resolve) => {
           const req = indexedDB.open('ambient-profiles')
           req.onerror = () => resolve([])
           req.onsuccess = () => {

@@ -13,17 +13,23 @@ export interface Renderer {
   setClearColor(color: number, alpha?: number): void
   clear(): void
   render(scene: THREE.Scene, camera: THREE.Camera): void
+  /** Resolves when drawing the scene no longer has to wait for the shader compiler. */
+  compileAsync(scene: THREE.Scene, camera: THREE.Camera): Promise<unknown>
 }
 
 type Drawable = THREE.Mesh<THREE.BufferGeometry, THREE.RawShaderMaterial>
 interface Program { handle: WebGLProgram; position: number; uniforms: { name: string; type: number; at: WebGLUniformLocation }[] }
+interface Linking { handle: WebGLProgram; vs: WebGLShader; fs: WebGLShader }
 interface Geometry { position: WebGLBuffer; index: WebGLBuffer | null; indexType: number; count: number }
 interface Uploaded { handle: WebGLTexture; version: number }
 interface Target { framebuffer: WebGLFramebuffer; texture: WebGLTexture }
 
+const sourceOf = (m: THREE.RawShaderMaterial) => m.vertexShader + m.fragmentShader
+
 /** GPU objects of one context. A restored context starts with none of them. */
 class Resources {
   programs = new Map<string, Program | null>()
+  linking = new Map<string, Linking>()
   geometries = new WeakMap<THREE.BufferGeometry, Geometry>()
   textures = new WeakMap<THREE.Texture, Uploaded>()
   targets = new WeakMap<THREE.Texture, Target>()
@@ -128,10 +134,19 @@ export class Gl1Renderer implements Renderer {
     }
   }
 
-  private program(m: THREE.RawShaderMaterial): Program | null {
-    const key = m.vertexShader + m.fragmentShader
-    const known = this.own.programs.get(key)
-    if (known !== undefined) return known
+  async compileAsync(scene: THREE.Scene) {
+    const { gl, own } = this
+    const parallel = gl.getExtension('KHR_parallel_shader_compile')
+    const pending = (scene.children as Drawable[]).flatMap((o) => (this.own.programs.has(sourceOf(o.material)) ? [] : [this.link(o.material)]))
+    // Any other question about the program would wait for the compiler.
+    // A lost context never answers, and the one that replaces it has other resources.
+    while (parallel && this.own === own && pending.some((p) => !gl.getProgramParameter(p.handle, parallel.COMPLETION_STATUS_KHR))) await new Promise((r) => setTimeout(r, 10))
+  }
+
+  /** Hands the shaders to the compiler without waiting for it. */
+  private link(m: THREE.RawShaderMaterial): Linking {
+    const known = this.own.linking.get(sourceOf(m))
+    if (known) return known
     const { gl } = this
     const compile = (type: number, source: string) => {
       const shader = gl.createShader(type)!
@@ -145,6 +160,18 @@ export class Gl1Renderer implements Renderer {
     gl.attachShader(handle, vs)
     gl.attachShader(handle, fs)
     gl.linkProgram(handle)
+    const made = { handle, vs, fs }
+    this.own.linking.set(sourceOf(m), made)
+    return made
+  }
+
+  private program(m: THREE.RawShaderMaterial): Program | null {
+    const key = sourceOf(m)
+    const known = this.own.programs.get(key)
+    if (known !== undefined) return known
+    const { gl } = this
+    const { handle, vs, fs } = this.link(m)
+    this.own.linking.delete(key)
     let program: Program | null = null
     if (gl.getProgramParameter(handle, gl.LINK_STATUS)) {
       const count = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS) as number

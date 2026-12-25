@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { boundingBox, isValidQuad } from '@/engine/mapping/geometry'
 import { quadToSquare } from '@/engine/mapping/homography'
 import { triangulate } from '@/engine/mapping/triangulate'
-import type { Surface } from '@/engine/mapping/types'
+import type { Mat3, Surface } from '@/engine/mapping/types'
 import type { Pattern } from '@/store/types'
 import { GRADE_GLSL } from './colorPipeline'
 import type { Renderer } from './gl1'
@@ -23,6 +23,7 @@ uniform sampler2D uTexA;
 uniform sampler2D uTexB;
 uniform float uMix;
 uniform float uMode;      // 0 = span (sample in output space), 1 = surface space
+uniform vec2 uCrop;       // part of the picture used in surface space
 uniform float uShape;     // 0 = quad homography, 1 = bbox (polygon)
 uniform mat3 uInvH;
 uniform vec4 uBBox;       // minx, miny, w, h
@@ -45,7 +46,7 @@ void main() {
   } else {
     suv = (vOut - uBBox.xy) / uBBox.zw;
   }
-  vec2 uv = uMode < 0.5 ? vOut : suv;
+  vec2 uv = uMode < 0.5 ? vOut : (suv - 0.5) * uCrop + 0.5;
   vec2 tuv = vec2(uv.x, 1.0 - uv.y);
   vec3 col = mix(texture(uTexA, tuv).rgb, texture(uTexB, tuv).rgb, uMix);
   col *= uBright;
@@ -84,15 +85,16 @@ interface SurfaceDraw {
 
 export interface ProjectionFrame {
   surfaces: readonly Surface[]
-  mode: 'span' | 'independent'
   aspect: number
   grade: { gamma: number; exposure: number; contrast: number; rgb: [number, number, number] }
-  texFor: (surface: Surface) => { a: THREE.Texture | null; b: THREE.Texture | null; mix: number }
+  /** `crop` is for a picture of the surface's own. Null samples the one that crosses all of them. */
+  texFor: (surface: Surface) => { a: THREE.Texture | null; b: THREE.Texture | null; mix: number; crop: [number, number] | null }
   pattern: Pattern
   borders: boolean
   blackout: boolean
 }
 
+const IDENTITY: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1]
 const PATTERN_ID: Record<Pattern, number> = { none: 0, grid: 1, red: 2, green: 3, blue: 4, white: 5 }
 const BLACK = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)
 BLACK.needsUpdate = true
@@ -148,20 +150,20 @@ export class ProjectionRenderer {
 
   private sync(s: Surface, f: ProjectionFrame, _index: number): SurfaceDraw | null {
     const sig = `${s.kind}|${s.vertices.map((v) => `${v.x.toFixed(5)},${v.y.toFixed(5)}`).join(';')}`
+    if (s.kind !== 'poly' && !isValidQuad(s.vertices)) return null
     let d = this.draws.get(s.id)
-    const quadOk = s.kind === 'poly' || isValidQuad(s.vertices)
-    if (!quadOk) { if (d) this.drop(s.id, d); return null }
-    if (!d || d.signature !== sig) {
-      if (d) this.drop(s.id, d)
-      d = this.build(s, sig)
+    if (!d) {
+      d = this.build()
       this.draws.set(s.id, d)
     }
+    if (d.signature !== sig) this.shape(d, s, sig)
     const u = d.material.uniforms as Record<string, THREE.IUniform>
     const t = f.texFor(s)
     u.uTexA!.value = t.a ?? BLACK
     u.uTexB!.value = t.b ?? t.a ?? BLACK
     u.uMix!.value = t.mix
-    u.uMode!.value = f.mode === 'span' ? 0 : 1
+    u.uMode!.value = t.crop ? 1 : 0
+    if (t.crop) (u.uCrop!.value as THREE.Vector2).set(...t.crop)
     u.uOpacity!.value = s.opacity
     u.uBright!.value = s.brightness
     u.uSat!.value = s.saturation
@@ -175,16 +177,25 @@ export class ProjectionRenderer {
     return d
   }
 
-  private build(s: Surface, signature: string): SurfaceDraw {
-    const geo = new THREE.BufferGeometry()
+  /** Gives a surface its outline. The material stays, because compiling it again on every drag step would freeze the picture. */
+  private shape(d: SurfaceDraw, s: Surface, signature: string) {
     const pos = new Float32Array(s.vertices.length * 3)
     s.vertices.forEach((v, i) => { pos[i * 3] = v.x; pos[i * 3 + 1] = v.y })
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-    const tris = s.kind === 'poly' ? triangulate(s.vertices) : ([[0, 1, 2], [0, 2, 3]] as [number, number, number][])
-    geo.setIndex(tris.flat())
+    d.mesh.geometry.dispose()
+    d.border.geometry.dispose()
+    d.mesh.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    d.mesh.geometry.setIndex(s.kind === 'poly' ? triangulate(s.vertices).flat() : [0, 1, 2, 0, 2, 3])
+    d.border.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos.slice(), 3))
 
-    const inv = s.kind === 'poly' ? null : quadToSquare(s.vertices)
+    const u = d.material.uniforms as Record<string, THREE.IUniform>
     const bb = boundingBox(s.vertices)
+    u.uShape!.value = s.kind === 'poly' ? 1 : 0
+    ;(u.uInvH!.value as THREE.Matrix3).set(...((s.kind !== 'poly' && quadToSquare(s.vertices)) || IDENTITY))
+    ;(u.uBBox!.value as THREE.Vector4).set(bb.minX, bb.minY, Math.max(bb.width, 1e-4), Math.max(bb.height, 1e-4))
+    d.signature = signature
+  }
+
+  private build(): SurfaceDraw {
     const material = new THREE.RawShaderMaterial({
       glslVersion: THREE.GLSL3,
       vertexShader: VERT,
@@ -194,23 +205,20 @@ export class ProjectionRenderer {
       depthWrite: false,
       side: THREE.DoubleSide,
       uniforms: {
-        uTexA: { value: BLACK }, uTexB: { value: BLACK }, uMix: { value: 0 }, uMode: { value: 0 },
-        uShape: { value: s.kind === 'poly' ? 1 : 0 },
-        uInvH: { value: new THREE.Matrix3().set(...((inv ?? [1, 0, 0, 0, 1, 0, 0, 0, 1]) as [number, number, number, number, number, number, number, number, number])) },
-        uBBox: { value: new THREE.Vector4(bb.minX, bb.minY, Math.max(bb.width, 1e-4), Math.max(bb.height, 1e-4)) },
+        uTexA: { value: BLACK }, uTexB: { value: BLACK }, uMix: { value: 0 }, uMode: { value: 0 }, uCrop: { value: new THREE.Vector2(1, 1) },
+        uShape: { value: 0 },
+        uInvH: { value: new THREE.Matrix3() },
+        uBBox: { value: new THREE.Vector4() },
         uOpacity: { value: 1 }, uBright: { value: 1 }, uSat: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) },
         uMask: { value: 0 }, uPattern: { value: 0 }, uBorders: { value: 0 }, uAspect: { value: 1.78 },
         uGrade: { value: new THREE.Vector4(1, 1, 1, 0) }, uGradeRGB: { value: new THREE.Vector3(1, 1, 1) },
       },
     })
-    const mesh = new THREE.Mesh(geo, material)
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material)
     mesh.frustumCulled = false
-
-    const bgeo = new THREE.BufferGeometry()
-    bgeo.setAttribute('position', new THREE.BufferAttribute(pos.slice(), 3))
-    const border = new THREE.LineLoop(bgeo, this.borderMat)
+    const border = new THREE.LineLoop(new THREE.BufferGeometry(), this.borderMat)
     border.frustumCulled = false
-    return { mesh, material, border, signature }
+    return { mesh, material, border, signature: '' }
   }
 
   private drop(id: string, d: SurfaceDraw) {

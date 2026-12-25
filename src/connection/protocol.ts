@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { profileSchema } from '@/profiles/schema'
+import { MAX_VERTICES, profileSchema, vec2Schema } from '@/profiles/schema'
 
 export const PROTOCOL_VERSION = 2
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -30,9 +30,18 @@ export const messageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('scene'), profile: profileSchema, pool: z.array(z.string()) }),
   z.object({ t: z.literal('show-set'), seq: z.number().int().min(1), patch: showSchema.omit({ sinceSwitchMs: true }).partial() }),
   z.object({ t: z.literal('show'), ack: z.number().int().min(0), show: showSchema }),
-  z.object({ t: z.literal('guide'), pattern: z.enum(['none', 'grid', 'red', 'green', 'blue', 'white']), borders: z.boolean() }),
+  z.object({
+    t: z.literal('guide'),
+    pattern: z.enum(['none', 'grid', 'red', 'green', 'blue', 'white']),
+    borders: z.boolean(),
+    // The two devices update on their own, so an older iPhone may not send these.
+    marks: z.boolean().default(false),
+    surfaceId: z.string().nullable().default(null),
+    corner: z.number().int().min(0).nullable().default(null),
+    points: z.array(vec2Schema).max(MAX_VERTICES).default([]),
+  }),
   z.object({ t: z.literal('ping'), ts: z.number() }),
-  z.object({ t: z.literal('pong'), ts: z.number() }),
+  z.object({ t: z.literal('pong'), ts: z.number(), fps: z.number().optional() }),
   z.object({ t: z.literal('media-offer'), id: z.string(), name: z.string(), mime: z.string(), size: z.number(), type: z.enum(['image', 'video']) }),
   z.object({ t: z.literal('media-chunk'), id: z.string(), index: z.number().int().min(0), total: z.number().int().min(1), data: z.instanceof(ArrayBuffer).or(z.instanceof(Uint8Array)) }),
   z.object({ t: z.literal('media-reject'), id: z.string(), reason: z.string() }),
@@ -54,6 +63,8 @@ export function normalizeCode(input: string): string | null {
   const c = input.toUpperCase().replace(/[^A-Z0-9]/g, '')
   return c.length === CODE_LENGTH && [...c].every((ch) => CODE_ALPHABET.includes(ch)) ? c : null
 }
+
+export const isScene = (raw: unknown) => typeof raw === 'object' && raw !== null && 't' in raw && raw.t === 'scene'
 
 export function parseMessage(raw: unknown): Message | null {
   const r = messageSchema.safeParse(raw)

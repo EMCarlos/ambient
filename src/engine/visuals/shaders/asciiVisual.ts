@@ -92,6 +92,7 @@ function buildGlyphAtlas(count: number, cell = 32): THREE.Texture {
 }
 
 const GLYPHS = 14
+const MIN_LETTER_PX = 3
 
 /** Builds a two-pass ASCII visual: `fieldSource` paints rgb+luminance at cell resolution, then glyphs quantize it. */
 export function createAsciiFactory(fieldSource: string): VisualFactory {
@@ -109,9 +110,11 @@ export function createAsciiFactory(fieldSource: string): VisualFactory {
     })
 
     return {
+      prepare: (renderer) => Promise.all([fieldPass.prepare(renderer), asciiPass.prepare(renderer)]),
       render(renderer, target, frame: FrameInputs, w, h) {
         const aspect = w / h
-        const rows = Math.round(48 + frame.params.complexity * 72)
+        // On a small surface the same number of rows would leave letters of a pixel or two.
+        const rows = Math.max(8, Math.round(Math.min(48 + frame.params.complexity * 72, h / MIN_LETTER_PX)))
         const cols = Math.max(24, Math.round((rows * aspect) / CELL_ASPECT))
         const key = `${cols}x${rows}`
         if (key !== fieldSize) {

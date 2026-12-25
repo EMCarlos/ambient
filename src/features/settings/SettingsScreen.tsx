@@ -6,6 +6,7 @@ import { useStore } from '@/store'
 import { SLEEP_MINUTES, type Quality } from '@/store/types'
 import { Button } from '@/ui/Button'
 import { Section, Segmented, Slider, Toggle } from '@/ui/Controls'
+import { surfaceCount } from '@/ui/format'
 import { buildPool } from '@/engine/visuals/selection'
 import { gelNumber, gelTint, LICENSE_URL, VISUALS, VISUAL_BY_ID } from '@/engine/visuals/meta'
 
@@ -83,7 +84,7 @@ export function SettingsScreen() {
               <li key={p.id} className={`flex items-center gap-2 rounded-control border p-1 pl-4 ${on ? 'border-amber bg-amber-tint' : 'border-line bg-surface-1'}`}>
                 <button type="button" className="press min-h-12 min-w-0 flex-1 text-left" onClick={() => st.selectProfile(p.id)} aria-pressed={on}>
                   <div className={`truncate font-semibold ${on ? 'text-amber-soft' : 'text-text-1'}`}>{p.name}</div>
-                  <div className={`text-xs ${on ? 'text-amber-soft' : 'text-text-2'}`}>{p.surfaces.length} superficies{on ? ', en uso' : ''}</div>
+                  <div className={`text-xs ${on ? 'text-amber-soft' : 'text-text-2'}`}>{surfaceCount(p.surfaces.length)}{on ? ', en uso' : ''}</div>
                 </button>
                 {profiles.length > 1 && <button type="button" aria-label={`Eliminar ${p.name}`} className="press flex size-11 items-center justify-center rounded-[11px] text-text-2 hover:text-danger" onClick={() => st.removeProfile(p.id)}><Trash2 size={18} /></button>}
               </li>
@@ -172,8 +173,6 @@ export function SettingsScreen() {
         <Section title="Salida de proyección">
           <p className="text-sm text-warn">El HY320 Mini proyecta 1280×720 (16:9). Cambiar la relación vuelve a encuadrar todo tu mapping.</p>
           <Segmented label="Relación de aspecto de salida" value={outputValue} options={OUTPUTS} onChange={(v) => { const [w, h] = v.split('x').map(Number); st.patchProfile({ output: { width: w!, height: h! } }) }} />
-          <Segmented label="Modo de visuales" value={profile.mode} options={[{ value: 'span', label: 'Uno para todo' }, { value: 'independent', label: 'Uno por superficie' }]} onChange={(v) => st.patchProfile({ mode: v })} />
-          <p className="text-sm text-text-2">{profile.mode === 'span' ? 'Una misma gelatina cruza todas las superficies sin costuras.' : 'Cada superficie puede tener su propia gelatina (se elige en Mapping, Superficies).'}</p>
         </Section>
 
         <Section title="Color fino">

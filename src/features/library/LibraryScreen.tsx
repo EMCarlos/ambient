@@ -32,8 +32,8 @@ export function LibraryScreen() {
     if (!file) return
     try {
       const info = await s().addMedia(file)
-      s().setVisual(`media:${info.id}`)
       s().setToast(`“${info.name}” agregado.`)
+      s().chooseVisual(`media:${info.id}`)
     } catch (e) {
       s().setToast(e instanceof Error ? e.message : 'No se pudo importar el archivo.')
     }
@@ -71,7 +71,7 @@ export function LibraryScreen() {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {list.map((v) => (
-          <VisualCard key={v.id} id={v.id} selected={profile.visualId === v.id} favorite={favorites.includes(v.id)} onSelect={() => s().setVisual(v.id)} onFavorite={() => s().toggleFavorite(v.id)} />
+          <VisualCard key={v.id} id={v.id} selected={profile.visualId === v.id} favorite={favorites.includes(v.id)} onSelect={() => s().chooseVisual(v.id)} onFavorite={() => s().toggleFavorite(v.id)} />
         ))}
       </div>
       {list.length === 0 && <p className="rounded-control border border-dashed border-line-strong p-6 text-center text-text-2">Aún no tienes favoritos. Toca el corazón de cualquier gelatina para guardarla aquí.</p>}
@@ -85,7 +85,7 @@ export function LibraryScreen() {
           const on = profile.visualId === `media:${m.id}`
           return (
             <div key={m.id} className="gel flex items-center justify-between gap-2 p-2 pl-4" data-on={on} style={{ '--gel': 'var(--color-steel)' } as CSSProperties}>
-              <button type="button" className="press min-h-11 min-w-0 flex-1 pt-3 text-left" onClick={() => s().setVisual(`media:${m.id}`)} aria-pressed={on}>
+              <button type="button" className="press min-h-11 min-w-0 flex-1 pt-3 text-left" onClick={() => s().chooseVisual(`media:${m.id}`)} aria-pressed={on}>
                 <div className="truncate font-semibold">{m.name}</div>
                 <div className={`text-xs ${on ? 'text-text-1' : 'text-text-2'}`}>{m.type === 'video' ? 'Video' : 'Imagen'}, {(m.size / 1048576).toFixed(1).replace('.', ',')} MB</div>
               </button>

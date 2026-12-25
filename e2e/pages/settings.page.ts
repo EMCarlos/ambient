@@ -25,6 +25,11 @@ export class SettingsPage {
     this.interval = page.getByRole('slider', { name: 'Cambiar cada' })
   }
 
+  async newProfile(name: string) {
+    await this.profileNameInput.fill(name)
+    await this.createProfile.click()
+  }
+
   sleepIn(label: string) {
     return this.page.getByRole('radiogroup', { name: 'Temporizador de apagado' }).getByRole('radio', { name: label, exact: true }).click()
   }

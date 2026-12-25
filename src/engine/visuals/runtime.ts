@@ -4,6 +4,8 @@ import { buildFragment } from './prelude'
 import { Pass, type FrameInputs } from './pass'
 
 export interface VisualInstance {
+  /** Compiles the shaders without freezing the page. */
+  prepare(renderer: Renderer): Promise<unknown>
   /** Renders one frame into `target`. `width`/`height` are the target size. */
   render(renderer: Renderer, target: THREE.WebGLRenderTarget | null, frame: FrameInputs, width: number, height: number): void
   dispose(): void
@@ -16,6 +18,7 @@ export function shaderVisual(body: string): VisualFactory {
   return () => {
     const pass = new Pass(buildFragment(body))
     return {
+      prepare: (renderer) => pass.prepare(renderer),
       render(renderer, target, frame, w, h) {
         pass.setFrame(frame, w, h)
         pass.render(renderer, target)

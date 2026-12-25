@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
+import { averageOf, colorAround } from './pixels'
 
 export class ReceiverPage {
   readonly root: Locator
@@ -7,6 +8,7 @@ export class ReceiverPage {
   readonly qr: Locator
   readonly graphics: Locator
   readonly drawnKitchen: Locator
+  readonly guide: Locator
 
   constructor(readonly page: Page) {
     this.root = page.getByTestId('receiver-root')
@@ -14,6 +16,7 @@ export class ReceiverPage {
     this.status = page.getByTestId('receiver-status')
     this.graphics = page.getByTestId('graphics')
     this.drawnKitchen = page.getByTestId('backdrop')
+    this.guide = page.getByTestId('wall-guide')
     this.qr = page.getByRole('img', { name: 'Código QR de emparejamiento' })
   }
 
@@ -63,18 +66,16 @@ export class ReceiverPage {
 
   /** Average colour of what is projected, as [r, g, b]. */
   async averageColor() {
-    const png = (await this.root.screenshot()).toString('base64')
-    return this.page.evaluate(async (data) => {
-      const img = new Image()
-      img.src = `data:image/png;base64,${data}`
-      await img.decode()
-      const canvas = document.createElement('canvas')
-      canvas.width = canvas.height = 64
-      const ctx = canvas.getContext('2d')!
-      ctx.drawImage(img, 0, 0, 64, 64)
-      const { data: px } = ctx.getImageData(0, 0, 64, 64)
-      return [0, 1, 2].map((c) => px.reduce((sum, v, i) => (i % 4 === c ? sum + v : sum), 0) / 4096)
-    }, png)
+    return averageOf(this.page, await this.root.screenshot())
+  }
+
+  /** Colour around a point of the projected picture, from 0 to 1. */
+  async colorAt(x: number, y: number) {
+    const box = (await this.root.boundingBox())!
+    // The picture has the shape of the screen, centred in the window.
+    const aspect = await this.page.evaluate(() => screen.width / screen.height)
+    const width = Math.min(box.width, box.height * aspect), height = width / aspect
+    return colorAround(this.page, box.x + (box.width - width) / 2 + x * width, box.y + (box.height - height) / 2 + y * height)
   }
 
   /** Records every visual the projector shows from now on. Returns a reader for the list. */

@@ -1,10 +1,11 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createKitchenArt, createKitchenDemo } from './kitchenDemo'
+import { getPhoto, savePhoto, sweepPhotos } from './photos'
 import { createProfile } from './factory'
 import { parseProfile, ProfileImportError, serializeProfile } from './serialize'
 import { deleteProfile, getMedia, listMedia, listProfiles, saveMedia, saveProfile } from './repository'
-import { resetStoresForTest } from '@/lib/storage'
+import { getStores, idb, resetStoresForTest } from '@/lib/storage'
 import { profileSchema } from './schema'
 import { buildPool, pickNext, pickPrevious, toggleFavorite } from '@/engine/visuals/selection'
 import { VISUALS } from '@/engine/visuals/meta'
@@ -77,6 +78,19 @@ describe('persistence', () => {
     await idb.set('bad', { junk: true }, getStores().profiles)
     await saveProfile(createProfile('ok'))
     expect(await listProfiles()).toHaveLength(1)
+  })
+  it('la foto de la pared se borra con su perfil, y no con uno que no se pudo leer', async () => {
+    const p = createProfile('Living')
+    const photo = { blob: new Blob(['jpg']), width: 4, height: 3, pins: [] }
+    await savePhoto({ ...photo, profileId: p.id })
+    await savePhoto({ ...photo, profileId: 'borrado' })
+    await savePhoto({ ...photo, profileId: 'ilegible' })
+    await saveProfile(p)
+    await idb.set('ilegible', { schemaVersion: 99 }, getStores().profiles)
+    await sweepPhotos()
+    expect((await getPhoto(p.id))?.width).toBe(4)
+    expect(await getPhoto('ilegible')).toBeDefined()
+    expect(await getPhoto('borrado')).toBeUndefined()
   })
   it('stores media blobs', async () => {
     await saveMedia({ id: 'm1', name: 'a.png', type: 'image', mime: 'image/png', size: 3, blob: new Blob(['abc']), createdAt: 1 })

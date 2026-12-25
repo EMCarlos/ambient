@@ -1,5 +1,6 @@
 import type { DataConnection, Peer } from 'peerjs'
 import { z } from 'zod'
+import { clamp } from '@/engine/mapping/geometry'
 import { activeGuide, NO_GUIDE } from '@/engine/renderer/guide'
 import { isMediaId } from '@/engine/visuals/meta'
 import { isUnattended, lastSwitchAt, setLastSwitchAt, unattended } from '@/lib/playback'
@@ -8,13 +9,17 @@ import type { Profile } from '@/profiles/schema'
 import { rotationPool, useStore, type AppStore } from '@/store'
 import { diffShow, EMPTY_OUTBOX, firstPairing, onHello, onShow, outputForScreen, patchFromWire, queuePatch, reconnectDelay, showToWire, unlink, type Outbox, type Show, type Size, type Step } from './link'
 import { MediaReceiver, MediaSender } from './media'
-import { CODE_LENGTH, PROTOCOL_VERSION, generateCode, normalizeCode, parseMessage, peerIdFor, type Message, type MessageOf } from './protocol'
+import { CODE_LENGTH, PROTOCOL_VERSION, generateCode, isScene, normalizeCode, parseMessage, peerIdFor, type Message, type MessageOf } from './protocol'
 import { IDLE, useConnection, type ConnectionState } from './store'
 
 const HEARTBEAT_MS = 2000
 const TIMEOUT_MS = 6000
 const OPEN_TIMEOUT_MS = 12_000
 const SCENE_MS = 33
+/** Lets the messages already waiting arrive before the last scene is read. */
+const SETTLE_MS = 4
+/** The iPhone goes silent while its camera is open, and the marks have to be there for the photo. */
+const MARKS_GRACE_MS = 120_000
 const FIRST_PAIRING_ATTEMPTS = 5
 const PROJECTOR_KEY = 'ambient:projector:v1'
 const IDENTITY_KEY = 'ambient:receiver:v1'
@@ -53,7 +58,10 @@ class ConnectionManager {
   private wallScreen: Size | null = null
   private openTimer: Timer
   private registerTimer: Timer
-  private sceneTimer: Timer
+  private syncTimer: Timer
+  private syncedAt = 0
+  private sceneDirty = false
+  private guideSent = ''
   private heartbeat: ReturnType<typeof setInterval> | undefined
   private unsub: (() => void) | null = null
   // Controller
@@ -65,6 +73,9 @@ class ConnectionManager {
   private ack = 0
   private ackSent = 0
   private switchSent = 0
+  private lastScene: unknown = null
+  private settleTimer: Timer
+  private marksTimer: Timer
 
   constructor() {
     if (typeof window === 'undefined') return
@@ -143,11 +154,14 @@ class ConnectionManager {
     const lost = () => {
       if (this.conn !== c) return
       this.dropChannel()
-      useStore.setState({ receivedGuide: NO_GUIDE })
+      const clear = () => useStore.setState({ receivedGuide: NO_GUIDE })
+      if (useStore.getState().receivedGuide.marks) this.marksTimer = setTimeout(clear, MARKS_GRACE_MS)
+      else clear()
       set({ status: this.peer?.open ? 'disconnected' : 'reconnecting', error: null, latencyMs: null })
     }
     c.on('open', () => {
       this.dropChannel()
+      clearTimeout(this.marksTimer)
       this.conn = c
       this.inbox = new MediaReceiver(c)
       this.ackSent = this.ack
@@ -173,7 +187,11 @@ class ConnectionManager {
         store.applyShow(patchFromWire(m.patch, Date.now()))
         if (this.ackSent !== this.ack) this.sendShow()
         break
-      case 'guide': useStore.setState({ receivedGuide: { pattern: m.pattern, borders: m.borders } }); break
+      case 'guide': {
+        const { t: _t, ...receivedGuide } = m
+        useStore.setState({ receivedGuide })
+        break
+      }
       case 'media-offer': void this.inbox?.offered(m); break
       case 'media-chunk': void this.inbox?.chunk(m); break
     }
@@ -246,8 +264,9 @@ class ConnectionManager {
         this.sender = new MediaSender(c)
         set({ status: 'connected', error: null })
         this.send({ t: 'hello', role: 'controller', v: PROTOCOL_VERSION, ack: 0 })
-        this.sendScene()
-        this.send({ t: 'guide', ...activeGuide(useStore.getState()) })
+        this.sceneDirty = true
+        this.guideSent = ''
+        this.sync()
         this.watch(lost, () => this.send({ t: 'ping', ts: Date.now() }))
       })
       this.listen(c, (m) => this.onProjectorMessage(m, code), lost)
@@ -274,7 +293,7 @@ class ConnectionManager {
     switch (m.t) {
       case 'hello': this.onProjectorHello(m, code); break
       case 'show': this.apply(onShow(this.outbox, m.ack, m.show, now)); break
-      case 'pong': set({ latencyMs: now - m.ts }); break
+      case 'pong': set({ latencyMs: now - m.ts, wallFps: m.fps || null }); break
       case 'media-want': void this.sender?.wanted(m.id); break
       case 'media-reject': this.sender?.rejected(m); break
     }
@@ -311,15 +330,27 @@ class ConnectionManager {
     if (!this.conn) return
     if (s.profile.output !== prev.profile.output) this.fitOutput()
     if (patch?.visualId) void this.sender?.offer(mediaIds([patch.visualId]))
-    const guide = activeGuide(s), before = activeGuide(prev)
-    if (guide.pattern !== before.pattern || guide.borders !== before.borders) this.send({ t: 'guide', ...guide })
-    if (sceneChanged(s, prev)) this.sceneTimer ??= setTimeout(() => this.sendScene(), SCENE_MS)
+    this.sceneDirty ||= sceneChanged(s, prev)
+    if (!this.sceneDirty && JSON.stringify(activeGuide(s)) === this.guideSent) return
+    // The first change of a drag leaves at once. The rest are spaced out.
+    this.syncTimer ??= setTimeout(() => this.sync(), clamp(SCENE_MS - (Date.now() - this.syncedAt), 0, SCENE_MS))
   }
 
-  private sendScene() {
-    clearTimeout(this.sceneTimer)
-    this.sceneTimer = undefined
+  /** Sends the scene and the guide, whichever changed. */
+  private sync() {
+    clearTimeout(this.syncTimer)
+    this.syncTimer = undefined
+    this.syncedAt = Date.now()
     const s = useStore.getState()
+    if (this.sceneDirty) this.sendScene(s)
+    this.sceneDirty = false
+    const guide = activeGuide(s), key = JSON.stringify(guide)
+    if (key === this.guideSent) return
+    this.guideSent = key
+    this.send({ t: 'guide', ...guide })
+  }
+
+  private sendScene(s: AppStore) {
     const pool = rotationPool(s)
     this.send({ t: 'scene', profile: s.profile, pool })
     // What is on the wall now goes first.
@@ -329,14 +360,27 @@ class ConnectionManager {
   // ---------- Shared ----------
   private listen(c: DataConnection, onMessage: (m: Message) => void, lost: () => void) {
     c.on('data', (raw) => {
-      const m = this.conn === c ? parseMessage(raw) : null
+      if (this.conn !== c) return
+      if (isScene(raw)) { this.lastSeen = Date.now(); this.settleScene(raw, onMessage); return }
+      const m = parseMessage(raw)
       if (!m) return
       this.lastSeen = Date.now()
-      if (m.t === 'ping') this.send({ t: 'pong', ts: m.ts })
+      if (m.t === 'ping') this.send({ t: 'pong', ts: m.ts, fps: useStore.getState().fps })
       else onMessage(m)
     })
     c.on('close', lost)
     c.on('error', lost)
+  }
+
+  /** While dragging, scenes arrive faster than a slow projector applies them. Only the newest matters. */
+  private settleScene(raw: unknown, onMessage: (m: Message) => void) {
+    this.lastScene = raw
+    this.settleTimer ??= setTimeout(() => {
+      this.settleTimer = undefined
+      const m = parseMessage(this.lastScene)
+      this.lastScene = null
+      if (m) onMessage(m)
+    }, SETTLE_MS)
   }
 
   private watch(lost: () => void, beat?: () => void) {
@@ -383,8 +427,8 @@ class ConnectionManager {
   private dropChannel() {
     clearInterval(this.heartbeat)
     clearTimeout(this.openTimer)
-    clearTimeout(this.sceneTimer)
-    this.sceneTimer = undefined
+    clearTimeout(this.syncTimer)
+    this.syncTimer = undefined
     this.outbox = unlink(this.outbox)
     this.sender = null
     this.inbox = null
@@ -399,6 +443,9 @@ class ConnectionManager {
     this.session++
     clearTimeout(this.retryTimer)
     clearTimeout(this.registerTimer)
+    clearTimeout(this.settleTimer)
+    this.settleTimer = undefined
+    clearTimeout(this.marksTimer)
     this.attempts = 0
     this.ack = 0
     this.unsub?.()

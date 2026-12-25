@@ -243,7 +243,7 @@ A warm, near-black booth with four saturated theatre gels, each bound to a singl
 
 ### Tertiary
 - **Live Magenta** (`magenta`, wash `magenta-tint`): something is on the cabinets right now. Appears as the solid dot in the "En vivo" pill over the room view; it never pulses.
-- **Mapping Steel** (`steel`, `steel-soft`, wash `steel-tint`): mapping and editing. Surface corner handles and the loupe ring in the stage, the selected-surface edit panel, the Studio hint, the add-surface glyphs, the profile chip's Layers badge, and the gel of imported media.
+- **Mapping Steel** (`steel`, `steel-soft`, wash `steel-tint`): mapping and editing. Surface corner handles and the loupe ring in the stage, the selected-surface edit panel, the Studio hint, the add-surface options, the new-surface panel, the numbered pins on the wall photo, the profile chip's Layers badge, and the gel of imported media.
 
 ### Neutral
 - **Booth** (`bg`): page ground, sticky headers, the punched hole of every gel.
@@ -289,7 +289,7 @@ Each visual's tint is the first color of its swatch in `src/engine/visuals/meta.
 
 ## Layout
 
-Phone-first single column. Screens scroll inside `main` with a 16px side gutter (12px in Mapping Studio, where the stage needs the width), safe-area padding top and bottom (minimum 12px), and a fixed four-tab bar at the bottom. Vertical rhythm is 16px between groups on Inicio and Studio, 20px on Visuales, 32px between sections on Ajustes. Paired actions sit in a two-column grid with an 8px gap; Studio's add-surface actions sit in three columns.
+Phone-first single column. Screens scroll inside `main` with a 16px side gutter (12px in Mapping Studio, where the stage needs the width), safe-area padding top and bottom (minimum 12px), and a fixed four-tab bar at the bottom. Vertical rhythm is 16px between groups on Inicio and Studio, 20px on Visuales, 32px between sections on Ajustes. Paired actions sit in a two-column grid with an 8px gap; Studio's Agregar, Foto and Más sit in three columns.
 
 Inicio stacks: top bar (wordmark, profile chip), the room view capped at `min(34dvh, 300px)` on phones and `min(32dvh, 320px)` from 768px up so the primary stays above the tab bar, the gel fan pulled 48px up over the bottom of the view, the active line with rotation bar, transport, Blackout and Conectar, then the full-width primary. The Visuales library is a two-column grid of cards, three from 640px, under a sticky "En uso" header. Sheets rise from the bottom and center at a 576px max width on wide screens. Advanced settings are collapsed behind one "Avanzado" disclosure at the end of Ajustes.
 
@@ -344,6 +344,14 @@ Tactile and quiet until lit.
 
 ### Navigation
 A four-tab bar (Inicio, Visuales, Mapping, Ajustes) on Bench with a hairline top edge and safe-area padding. Each tab is a 56px column of a 22px Lucide icon over a 12px label. Active is Amber Gel text with a heavier 2.2 stroke; inactive is Dust with a 1.8 stroke. Mapping Studio has its own header with a back button and undo/redo icon buttons.
+
+### Mapping Stage
+The projector's picture inside a Bench card with 14px of padding, so corners at the very edge can be touched. One finger edits and two fingers zoom up to 8x; handles, outlines and tags keep their size while the picture grows, and "Ver todo" appears only when zoomed. A 112px loupe with a steel ring sits above the finger, or beside it when there is no room above. With a wall photo the straightened photo replaces the demo backdrop, and the visuals sit over it at 35% while editing, hidden while drawing, and full over a dimmed photo in Vista previa.
+
+What a surface needs lives in place under the stage: Agregar opens its three options inline, drawing swaps the controls for one steel panel, and a selected surface shows "Elegir visual" as a gel chip with its catalog number. Everything else is in the Más sheet.
+
+### Wall Guide
+What the projector paints to help is read from across the room in a dark kitchen, so it is black and white only: a white line cased in black for the surface being edited, a crosshair on the corner being moved, and four numbered discs on mid-grey light for the photo.
 
 ### Gel Strip (signature)
 The swatchbook itself. An 88 by 172px strip of cut film: a vertical fall-off of the visual's tint from 38% to 16%, a 1px edge in the tint at 60%, text in the tint mixed toward white, the punched hole at the top, the catalog number top-left and the name (13px, 600) at the bottom. In the Inicio fan, strips snap-scroll centered and rotate 4 degrees per step away from the active one (capped at 12 degrees) and drop slightly; the active strip rises 8px, deepens to a 70% to 42% fill, turns its text to Amber Ink and casts its gel glow. The fan overlaps the bottom of the room view. The same gel material, at full card width with a 6px live-preview window, a description and a favorite heart, forms the Visuales library card; the selected card reads "Sobre tu cocina ahora".

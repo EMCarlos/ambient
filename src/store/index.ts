@@ -1,25 +1,32 @@
 import { create } from 'zustand'
-import { createSurface, duplicateSurface, moveVertex, newId, translateSurface } from '@/engine/mapping/geometry'
+import { clampPoint, createSurface, duplicateSurface, fullScreen, isFullScreen, middleQuad, moveVertex, newId, translateSurface } from '@/engine/mapping/geometry'
 import { History } from '@/engine/mapping/history'
-import type { Surface, SurfaceKind, Vec2 } from '@/engine/mapping/types'
+import { orderCorners } from '@/engine/mapping/photo'
+import type { Surface, Vec2 } from '@/engine/mapping/types'
 import { createKitchenArt, createKitchenDemo, KITCHEN_ART_ID, KITCHEN_DEMO_ID } from '@/profiles/kitchenDemo'
 import { createProfile } from '@/profiles/factory'
 import { PRESET_BY_ID, type GradePresetId } from '@/profiles/presets'
 import { deleteMedia, deleteProfile, listMedia, listProfiles, saveMedia, saveProfile } from '@/profiles/repository'
+import { sweepPhotos } from '@/profiles/photos'
 import { parseProfile, serializeProfile } from '@/profiles/serialize'
-import { copyName, MAX_NAME, type Profile } from '@/profiles/schema'
+import { copyName, MAX_NAME, MAX_SURFACES, MAX_VERTICES, type Profile } from '@/profiles/schema'
 import { loadPrefs, requestPersistence, savePrefs } from '@/lib/storage'
 import { buildPool, pickNext, pickPrevious, toggleFavorite } from '@/engine/visuals/selection'
 import { isMediaId, resolveParams } from '@/engine/visuals/meta'
 import type { ShowPatch } from '@/connection/link'
+import { NO_GUIDE } from '@/engine/renderer/guide'
+import { ownVisual } from '@/engine/renderer/ownVisuals'
 import type { VisualParams } from '@/engine/visuals/types'
-import { DEFAULT_SETTINGS, SLEEP_MINUTES, type Calibration, type EngineStatus, type Guide, type MediaInfo, type Pattern, type Screen, type Settings } from './types'
+import { DEFAULT_SETTINGS, SLEEP_MINUTES, type Calibration, type Draft, type EngineStatus, type Guide, type MediaInfo, type Pattern, type Screen, type Settings } from './types'
 
 export interface ToastAction { label: string; run: () => void }
 
-const history = new History<Surface[]>(50)
+/** `visualId` is null when the change was not about the visual of the scene, which the rotation may have moved since. */
+type Mapping = Pick<Profile, 'surfaces' | 'mode'> & { visualId: string | null }
+const history = new History<Mapping>(50)
 const pendingMediaDeletes = new Map<string, ReturnType<typeof setTimeout>>()
 const clone = <T,>(v: T): T => structuredClone(v)
+const mappingOf = ({ surfaces, mode, visualId }: Profile, scene = false): Mapping => clone({ surfaces, mode, visualId: scene ? visualId : null })
 
 export interface AppStore {
   ready: boolean
@@ -30,6 +37,9 @@ export interface AppStore {
   media: MediaInfo[]
   settings: Settings
   selectedSurfaceId: string | null
+  /** Corner of the selected surface that is being adjusted, or null for all of it. */
+  selectedVertex: number | null
+  draft: Draft | null
   canUndo: boolean
   canRedo: boolean
   playing: boolean
@@ -64,8 +74,16 @@ export interface AppStore {
   setGradePreset: (id: GradePresetId) => void
 
   // mapping
-  select: (id: string | null) => void
-  addSurface: (kind: SurfaceKind) => Surface
+  select: (id: string | null, vertex?: number | null) => void
+  startDraft: (kind: Draft['kind']) => void
+  setDraftPoints: (points: Vec2[]) => void
+  cancelDraft: () => void
+  /** Turns the draft into a surface. False when its corners do not make one, and then the draft stays. */
+  finishDraft: () => boolean
+  /** A new surface near the middle of the picture. */
+  addSurface: () => void
+  /** Selects the surface that covers the whole screen, or adds it behind the others. */
+  coverScreen: () => void
   updateSurface: (id: string, patch: Partial<Surface>, record?: boolean) => void
   dragVertex: (id: string, index: number, to: Vec2) => void
   dragSurface: (id: string, dx: number, dy: number) => void
@@ -73,11 +91,19 @@ export interface AppStore {
   duplicateSurfaceById: (id: string) => void
   reorderSurface: (id: string, dir: -1 | 1) => void
   beginEdit: () => void
+  /** Drops the edit in progress, as if it had never begun. */
+  cancelEdit: () => void
   undo: () => void
   redo: () => void
+  /** Gives a surface its own visual. `null` returns it to the one of the scene. */
+  setSurfaceVisual: (id: string, visualId: string | null) => void
+  /** Shows the same visual on every surface. */
+  shareVisual: (visualId: string) => void
 
   // playback / visuals
   setVisual: (id: string) => void
+  /** The user picks a visual for the scene. Says so when no surface would show it. */
+  chooseVisual: (id: string) => void
   setVisualParams: (visualId: string, patch: Partial<VisualParams>) => void
   nextVisual: (dir?: 1 | -1) => void
   randomVisual: () => void
@@ -112,6 +138,12 @@ const schedulePersist = (get: () => AppStore) => {
   }, 300)
 }
 
+/** The surface every profile starts with, still untouched. The first drawn one replaces it, or nothing would seem to change. */
+const isStarter = (s: Surface) => {
+  const { id: _id, ...untouched } = fullScreen()
+  return Object.entries(untouched).every(([key, value]) => JSON.stringify(s[key as keyof Surface]) === JSON.stringify(value))
+}
+
 /** The Settings option that covers a timer this device did not start. */
 const sleepOption = (leftMs: number) => SLEEP_MINUTES.find((m) => m * 60_000 >= leftMs) ?? SLEEP_MINUTES.at(-1)!
 
@@ -124,7 +156,25 @@ export const useStore = create<AppStore>((set, get) => {
     set((s) => ({ profile: next, profiles: s.profiles.map((p) => (p.id === next.id ? next : p)) }))
     schedulePersist(get)
   }
+  const restore = (entry: Mapping | undefined) => {
+    if (entry) mutate((p) => ({ ...p, ...entry, visualId: entry.visualId ?? p.visualId }))
+    setHistoryFlags()
+  }
   const setHistoryFlags = () => set({ canUndo: history.canUndo, canRedo: history.canRedo })
+  const insert = (make: (names: string[]) => Surface, replaceStarter = false) => {
+    const { surfaces } = get().profile
+    const kept = replaceStarter && surfaces.length === 1 && isStarter(surfaces[0]!) ? [] : surfaces
+    if (surfaces.length >= MAX_SURFACES) { get().setToast(`Un perfil admite hasta ${MAX_SURFACES} superficies.`); return }
+    get().beginEdit()
+    const s = make(surfaces.map((x) => x.name))
+    mutate((p) => ({ ...p, surfaces: isFullScreen(s) ? [s, ...kept] : [...kept, s] }))
+    get().select(s.id)
+  }
+  const nextName = (taken: string[]) => {
+    let n = 1
+    while (taken.includes(`Superficie ${n}`)) n++
+    return `Superficie ${n}`
+  }
 
   return {
     ready: false,
@@ -135,13 +185,15 @@ export const useStore = create<AppStore>((set, get) => {
     media: [],
     settings: loadPrefs(DEFAULT_SETTINGS),
     selectedSurfaceId: null,
+    selectedVertex: null,
+    draft: null,
     canUndo: false,
     canRedo: false,
     playing: true,
     blackout: false,
     studioMode: 'edit',
-    calibration: { pattern: 'none', borders: true, ids: true },
-    receivedGuide: { pattern: 'none', borders: false },
+    calibration: { pattern: 'none', borders: true, ids: true, marks: false },
+    receivedGuide: NO_GUIDE,
     fps: 0,
     toast: null,
     toastAction: null,
@@ -162,6 +214,7 @@ export const useStore = create<AppStore>((set, get) => {
         profiles = [...profiles, art]
         void saveProfile(art)
       }
+      void sweepPhotos().catch(() => undefined)
       const media = await listMedia().catch(() => [] as MediaInfo[])
       const last = get().settings.lastProfileId
       const profile = profiles.find((p) => p.id === last) ?? profiles[0]!
@@ -183,7 +236,7 @@ export const useStore = create<AppStore>((set, get) => {
       const p = get().profiles.find((x) => x.id === id)
       if (!p) return
       history.clear()
-      set({ profile: p, selectedSurfaceId: null, canUndo: false, canRedo: false })
+      set({ profile: p, selectedSurfaceId: null, selectedVertex: null, draft: null, canUndo: false, canRedo: false })
       get().patchSettings({ lastProfileId: id })
     },
     newProfile(name) {
@@ -238,20 +291,32 @@ export const useStore = create<AppStore>((set, get) => {
       mutate((p) => ({ ...p, gradePreset: id, grade: clone(preset.grade) }))
     },
 
-    select: (id) => set({ selectedSurfaceId: id }),
+    select: (id, vertex = null) => set({ selectedSurfaceId: id, selectedVertex: vertex }),
     beginEdit() {
-      history.push(clone(get().profile.surfaces))
+      history.push(mappingOf(get().profile))
       setHistoryFlags()
     },
-    addSurface(kind) {
-      get().beginEdit()
-      const n = get().profile.surfaces.length + 1
-      const s = createSurface(kind, `Superficie ${n}`)
-      const off = ((n - 1) % 5) * 0.04
-      s.vertices = s.vertices.map((v) => ({ x: Math.min(1, v.x - 0.1 + off), y: Math.min(1, v.y - 0.05 + off) }))
-      mutate((p) => ({ ...p, surfaces: [...p.surfaces, s] }))
-      set({ selectedSurfaceId: s.id })
-      return s
+    cancelEdit: () => restore(history.cancel()),
+    startDraft: (kind) => set({ draft: { kind, points: [] }, selectedSurfaceId: null, selectedVertex: null }),
+    setDraftPoints(points) {
+      const { draft } = get()
+      if (draft) set({ draft: { ...draft, points: points.slice(0, draft.kind === 'quad' ? 4 : MAX_VERTICES).map(clampPoint) } })
+    },
+    cancelDraft: () => set({ draft: null }),
+    finishDraft() {
+      const { draft } = get()
+      if (!draft) return false
+      const vertices = draft.kind === 'quad' ? orderCorners(draft.points) : draft.points.length > 2 && draft.points
+      if (!vertices) return false
+      set({ draft: null })
+      insert((taken) => createSurface(draft.kind, nextName(taken), vertices), true)
+      return true
+    },
+    addSurface: () => insert((taken) => createSurface('quad', nextName(taken), middleQuad(taken.length))),
+    coverScreen() {
+      const known = get().profile.surfaces.find(isFullScreen)
+      if (known) get().select(known.id)
+      else insert(fullScreen)
     },
     updateSurface(id, patch, record = false) {
       if (record) get().beginEdit()
@@ -266,15 +331,12 @@ export const useStore = create<AppStore>((set, get) => {
     removeSurface(id) {
       get().beginEdit()
       mutate((p) => ({ ...p, surfaces: p.surfaces.filter((s) => s.id !== id) }))
-      if (get().selectedSurfaceId === id) set({ selectedSurfaceId: null })
+      if (get().selectedSurfaceId === id) get().select(null)
     },
     duplicateSurfaceById(id) {
       const src = get().profile.surfaces.find((s) => s.id === id)
       if (!src) return
-      get().beginEdit()
-      const copy = { ...duplicateSurface(src), name: copyName(src.name) }
-      mutate((p) => ({ ...p, surfaces: [...p.surfaces, copy] }))
-      set({ selectedSurfaceId: copy.id })
+      insert(() => ({ ...duplicateSurface(src), name: copyName(src.name) }))
     },
     reorderSurface(id, dir) {
       get().beginEdit()
@@ -288,17 +350,31 @@ export const useStore = create<AppStore>((set, get) => {
       })
     },
     undo() {
-      const prev = history.undo(clone(get().profile.surfaces))
-      if (prev) mutate((p) => ({ ...p, surfaces: prev }))
-      setHistoryFlags()
+      restore(history.undo((prev) => mappingOf(get().profile, prev.visualId !== null)))
     },
     redo() {
-      const next = history.redo(clone(get().profile.surfaces))
-      if (next) mutate((p) => ({ ...p, surfaces: next }))
+      restore(history.redo((next) => mappingOf(get().profile, next.visualId !== null)))
+    },
+    setSurfaceVisual(id, visualId) {
+      get().beginEdit()
+      // While everything shared one visual, what each surface had assigned was not on the wall.
+      mutate((p) => ({ ...p, mode: 'independent', surfaces: p.surfaces.map((s) => (s.id === id ? { ...s, visualId } : p.mode === 'span' ? { ...s, visualId: null } : s)) }))
+    },
+    shareVisual(visualId) {
+      const { profile } = get()
+      if (profile.mode === 'span' && profile.visualId === visualId) return
+      history.push(mappingOf(profile, true))
       setHistoryFlags()
+      mutate((p) => ({ ...p, mode: 'span', visualId, surfaces: p.surfaces.map((s) => ({ ...s, visualId: null })) }))
     },
 
     setVisual: (id) => mutate((p) => ({ ...p, visualId: id })),
+    chooseVisual(id) {
+      get().setVisual(id)
+      const { profile } = get()
+      const lit = profile.surfaces.filter((s) => s.visible && !s.mask)
+      if (lit.length && lit.every((s) => ownVisual(profile, s))) get().setToast('Cada superficie tiene su propio visual.', { label: 'Usar este en todas', run: () => get().shareVisual(id) })
+    },
     setVisualParams(visualId, patch) {
       mutate((p) => ({ ...p, visualParams: { ...p.visualParams, [visualId]: { ...resolveParams(visualId, p.visualParams[visualId]), ...patch } } }))
     },
@@ -351,7 +427,12 @@ export const useStore = create<AppStore>((set, get) => {
     async removeMedia(id) {
       const removed = get().media.find((m) => m.id === id)
       const wasActive = get().profile.visualId === `media:${id}`
+      const users = get().profile.surfaces.filter((s) => s.visualId === `media:${id}`).map((s) => s.id)
+      const assign = (visualId: string | null) => {
+        if (users.length) mutate((p) => ({ ...p, surfaces: p.surfaces.map((s) => (users.includes(s.id) ? { ...s, visualId } : s)) }))
+      }
       set((s) => ({ media: s.media.filter((m) => m.id !== id) }))
+      assign(null)
       if (wasActive) get().setVisual('liquid-dreams')
       clearTimeout(pendingMediaDeletes.get(id))
       pendingMediaDeletes.set(id, setTimeout(() => { pendingMediaDeletes.delete(id); void deleteMedia(id) }, 6000))
@@ -362,6 +443,7 @@ export const useStore = create<AppStore>((set, get) => {
             clearTimeout(pendingMediaDeletes.get(id))
             pendingMediaDeletes.delete(id)
             set((s) => ({ media: [...s.media, removed] }))
+            assign(`media:${id}`)
             if (wasActive) get().setVisual(`media:${id}`)
           },
         })

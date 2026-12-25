@@ -1,9 +1,9 @@
 import { createStore, del, get, keys, set, values, type UseStore } from 'idb-keyval'
 
-let stores: { profiles: UseStore; media: UseStore } | null = null
+let stores: { profiles: UseStore; media: UseStore; photos: UseStore } | null = null
 /** Lazily creates the IndexedDB stores (allows tests to install fake-indexeddb first). */
 export function getStores() {
-  stores ??= { profiles: createStore('ambient-profiles', 'profiles'), media: createStore('ambient-media', 'media') }
+  stores ??= { profiles: createStore('ambient-profiles', 'profiles'), media: createStore('ambient-media', 'media'), photos: createStore('ambient-photos', 'photos') }
   return stores
 }
 export function resetStoresForTest() { stores = null }

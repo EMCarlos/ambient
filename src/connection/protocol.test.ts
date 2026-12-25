@@ -17,6 +17,10 @@ describe('protocolo v2', () => {
     for (const m of messages) expect(parseMessage(m)).toMatchObject(m)
   })
 
+  it('entiende la guía de un iPhone que aún no manda marcas ni esquinas', () => {
+    expect(parseMessage({ t: 'guide', pattern: 'grid', borders: true })).toEqual({ t: 'guide', pattern: 'grid', borders: true, marks: false, surfaceId: null, corner: null, points: [] })
+  })
+
   it('entiende el saludo de otra versión para poder avisar', () => {
     expect(parseMessage({ t: 'hello', role: 'receiver', v: 1 })).toMatchObject({ t: 'hello', role: 'receiver', v: 1 })
   })

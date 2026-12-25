@@ -73,6 +73,76 @@ it('un toque en el iPhone llega a la pared', async () => {
   expect(wall.visual()).toBe('aurora')
 })
 
+it('si la pared va atrasada salta a la última posición en vez de repasarlas todas', async () => {
+  const { wall, phone } = await pair()
+  const id = phone.store.getState().profile.surfaces[0]!.id
+  const applied: number[] = []
+  wall.store.subscribe((s, prev) => { if (s.profile.surfaces !== prev.profile.surfaces) applied.push(s.profile.surfaces[0]!.vertices[0]!.x) })
+  net.wallIsBusy()
+  for (let i = 1; i <= 20; i++) { phone.store.getState().dragVertex(id, 0, { x: i / 100, y: 0.1 }); await pass(40) }
+  net.wallIsFree()
+  await pass(100)
+  expect(applied).toEqual([0.2])
+})
+
+const guideOf = (d: Awaited<ReturnType<typeof device>>) => d.store.getState().receivedGuide
+
+it('la superficie y la esquina que se ajustan en el iPhone se iluminan en la pared', async () => {
+  const { wall, phone } = await pair()
+  const id = phone.store.getState().profile.surfaces[0]!.id
+  phone.store.setState({ screen: 'studio' })
+  phone.store.getState().select(id, 2)
+  await pass(100)
+  expect(guideOf(wall)).toMatchObject({ surfaceId: id, corner: 2, borders: true })
+  phone.store.setState({ screen: 'home' })
+  await pass(100)
+  expect(guideOf(wall)).toMatchObject({ surfaceId: null, corner: null, borders: false })
+})
+
+it('las esquinas de una superficie nueva se ven en la pared a medida que se tocan', async () => {
+  const { wall, phone } = await pair()
+  phone.store.setState({ screen: 'studio' })
+  phone.store.getState().startDraft('quad')
+  phone.store.getState().setDraftPoints([{ x: 0.2, y: 0.3 }])
+  await pass(100)
+  expect(guideOf(wall).points).toEqual([{ x: 0.2, y: 0.3 }])
+})
+
+it('las marcas esperan en la pared mientras el iPhone tiene la cámara abierta, pero no para siempre', async () => {
+  const { wall, phone } = await pair()
+  phone.store.setState({ screen: 'studio' })
+  phone.store.getState().setCalibration({ marks: true })
+  await pass(100)
+  phone.connection.stop()
+  await pass(60_000)
+  expect(guideOf(wall).marks).toBe(true)
+  await pass(120_000)
+  expect(guideOf(wall).marks).toBe(false)
+})
+
+it('al volver de la cámara manda lo que diga el iPhone', async () => {
+  const { wall, phone } = await pair()
+  phone.store.setState({ screen: 'studio' })
+  phone.store.getState().setCalibration({ marks: true })
+  await pass(100)
+  phone.connection.stop()
+  phone.store.getState().setCalibration({ marks: false })
+  await pass(5000)
+  phone.connection.resume()
+  await pass(3000)
+  expect(guideOf(wall).marks).toBe(false)
+  phone.store.getState().setCalibration({ marks: true })
+  await pass(130_000)
+  expect(guideOf(wall).marks).toBe(true)
+})
+
+it('el iPhone sabe a cuántas imágenes por segundo va la pared', async () => {
+  const { wall, phone } = await pair()
+  wall.store.getState().setFps(28)
+  await pass(2500)
+  expect(phone.link().wallFps).toBe(28)
+})
+
 it('salir un momento de la app durante un reintento no deja al iPhone sin reconectar', async () => {
   const { wall, phone } = await pair()
   wall.connection.stop()

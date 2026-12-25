@@ -106,4 +106,13 @@ describe('history', () => {
     h.push(9)
     expect(h.canRedo).toBe(false)
   })
+  it('cancelar un cambio no toca lo que se podía rehacer', () => {
+    const h = new History<number>()
+    h.push(1)
+    h.undo(2)
+    h.push(1)
+    expect(h.cancel()).toBe(1)
+    expect(h.canUndo).toBe(false)
+    expect(h.redo(1)).toBe(2)
+  })
 })

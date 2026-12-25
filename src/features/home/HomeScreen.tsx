@@ -7,6 +7,7 @@ import { lastSwitchAt } from '@/lib/playback'
 import { useStore } from '@/store'
 import { Button, IconButton } from '@/ui/Button'
 import { EngineView } from '@/ui/EngineView'
+import { surfaceCount } from '@/ui/format'
 import { GelStrip } from '@/ui/VisualCard'
 import { ConnectSheet, readConnectParam } from '@/features/connect/ConnectSheet'
 
@@ -83,11 +84,11 @@ export function HomeScreen() {
         <button
           type="button"
           onClick={() => s().go('studio')}
-          aria-label={`Perfil: ${profile.name}, ${profile.surfaces.length} superficies. Editar mapping`}
+          aria-label={`Perfil: ${profile.name}, ${surfaceCount(profile.surfaces.length)}. Editar mapping`}
           className="press flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-line bg-surface-1 py-1 pr-3 pl-1.5 text-sm text-text-1"
         >
           <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-steel-tint text-steel-soft ring-1 ring-steel/50"><Layers size={14} /></span>
-          <span className="truncate">{profile.name}, {profile.surfaces.length} superficies</span>
+          <span className="truncate">{profile.name}, {surfaceCount(profile.surfaces.length)}</span>
         </button>
       </header>
 
@@ -118,7 +119,7 @@ export function HomeScreen() {
 
       <div ref={fanRef} role="group" aria-label="Muestrario de visuales" className="scroll-y relative z-10 -mt-12 flex snap-x snap-mandatory gap-2 overflow-x-auto px-[calc(50%-44px)] pt-4 pb-3">
         {VISUALS.map((v, i) => (
-          <GelStrip key={v.id} id={v.id} name={v.name} active={v.id === profile.visualId} offset={activeIndex < 0 ? 0 : i - activeIndex} favorite={favorites.includes(v.id)} onSelect={() => s().setVisual(v.id)} />
+          <GelStrip key={v.id} id={v.id} name={v.name} active={v.id === profile.visualId} offset={activeIndex < 0 ? 0 : i - activeIndex} favorite={favorites.includes(v.id)} onSelect={() => s().chooseVisual(v.id)} />
         ))}
       </div>
 

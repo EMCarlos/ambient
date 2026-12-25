@@ -1,3 +1,4 @@
+import type { Vec2 } from '@/engine/mapping/types'
 import type { Profile } from '@/profiles/schema'
 import type { MediaInfo } from '@/profiles/repository'
 
@@ -47,12 +48,26 @@ export interface Calibration {
   pattern: Pattern
   borders: boolean
   ids: boolean
+  /** The wall shows the four numbered marks, to take a photo of them. */
+  marks: boolean
 }
 
 /** Calibration help drawn over the visuals. */
 export interface Guide {
   pattern: Pattern
   borders: boolean
+  marks: boolean
+  /** Surface being adjusted, and which of its corners. */
+  surfaceId: string | null
+  corner: number | null
+  /** Corners touched so far of a surface that does not exist yet. */
+  points: Vec2[]
+}
+
+/** A surface being drawn corner by corner. */
+export interface Draft {
+  kind: 'quad' | 'poly'
+  points: Vec2[]
 }
 
 export type { Profile, MediaInfo }

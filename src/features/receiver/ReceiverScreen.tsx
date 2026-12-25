@@ -5,6 +5,7 @@ import { useConnection } from '@/connection/store'
 import { graphicsInfo } from '@/engine/renderer/support'
 import { useStore } from '@/store'
 import { EngineView } from '@/ui/EngineView'
+import { WallGuide } from './WallGuide'
 
 const OVERLAY_MS = 20_000
 const LOST_GPU_MS = 15_000
@@ -88,6 +89,7 @@ export function ReceiverScreen() {
       data-borders={guide.borders}
     >
       <EngineView fit="fill" onWall className="size-full" />
+      <WallGuide />
       {overlay && (
         <div className="absolute inset-0 grid place-items-center bg-bg/90 p-6">
           <div className="flex max-w-3xl flex-wrap items-center justify-center gap-10">

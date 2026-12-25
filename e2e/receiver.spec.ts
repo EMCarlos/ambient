@@ -7,6 +7,8 @@ import { ReceiverPage } from './pages/receiver.page'
 import { SettingsPage } from './pages/settings.page'
 import { StudioPage } from './pages/studio.page'
 
+const BLUE = { name: 'azul.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#00f"/></svg>') }
+
 /** The iPhone: one browser context whose page can be closed and opened again, like the installed app. */
 class Phone {
   app!: AppPage
@@ -115,7 +117,7 @@ test.describe('Modo Receptor (WebRTC con PeerJS)', () => {
     const code = await receiver.readyCode()
     await phone.home.pairWith(code)
     await phone.app.goTo('Mapping')
-    await phone.studio.addQuad.click()
+    await phone.studio.drawQuad()
     await expect(receiver.root).toHaveAttribute('data-surfaces', '7')
     await phone.studio.back.click()
     await phone.home.pickVisual('aurora', 'Cortinas del Norte')
@@ -152,7 +154,7 @@ test.describe('Modo Receptor (WebRTC con PeerJS)', () => {
     await phone.home.pairWith(await receiver.readyCode())
     await phone.app.goTo('Mapping')
     await phone.studio.openCalibration()
-    await phone.studio.calibrationSheet.getByRole('radio', { name: 'Rejilla', exact: true }).click()
+    await phone.studio.moreSheet.getByRole('radio', { name: 'Rejilla', exact: true }).click()
     await expect(receiver.root).toHaveAttribute('data-pattern', 'grid')
     await expect(receiver.root).toHaveAttribute('data-borders', 'true')
     await phone.close()
@@ -160,10 +162,47 @@ test.describe('Modo Receptor (WebRTC con PeerJS)', () => {
     await expect(receiver.root).toHaveAttribute('data-borders', 'false')
   })
 
+  test('la pared ayuda a ajustar: esquina iluminada al arrastrar y marcas para la foto', async ({ receiver, phone }) => {
+    await phone.home.pairWith(await receiver.readyCode())
+    await phone.app.goTo('Mapping')
+    await phone.studio.drawQuad()
+    await expect(receiver.guide).toHaveAttribute('data-corners', '0')
+    await phone.studio.holdHandle(1, -30, 10)
+    await expect(receiver.guide).toHaveAttribute('data-corners', '1')
+    await phone.app.page.mouse.up()
+    await phone.studio.photo.click()
+    await expect(receiver.guide).toHaveAttribute('data-marks', 'true')
+    await phone.app.page.getByRole('button', { name: 'Volver al estudio' }).click()
+    await expect(receiver.guide).toHaveAttribute('data-marks', 'false')
+    await phone.studio.back.click()
+    await expect(receiver.guide).toHaveCount(0)
+  })
+
+  test('cada superficie proyecta su propio visual y las demás siguen con el de la escena', async ({ receiver, phone }) => {
+    await phone.home.pairWith(await receiver.readyCode())
+    await phone.app.goTo('Visuales')
+    await phone.library.upload.setInputFiles(BLUE)
+    await expect(receiver.root).toHaveAttribute('data-visual', /^media:/)
+    await phone.app.goTo('Inicio')
+    await phone.home.pickVisual('golden-hour', 'Hora Dorada')
+    await phone.app.goTo('Mapping')
+    await phone.studio.drawQuad()
+    await phone.studio.visualButton.click()
+    await phone.studio.visualSheet.getByRole('button', { name: 'azul.svg' }).click()
+    const isBlue = async (x: number, y: number) => {
+      const [r, g, b] = await receiver.colorAt(x, y)
+      return b! > 60 && b! > 3 * Math.max(r!, g!)
+    }
+    await expect.poll(() => isBlue(0.92, 0.72), { timeout: 30_000 }).toBe(true)
+    expect(await isBlue(0.4, 0.3)).toBe(false)
+    await phone.studio.visualSheet.getByRole('button', { name: 'Usar azul.svg en todas' }).click()
+    await expect.poll(() => isBlue(0.4, 0.3), { timeout: 30_000 }).toBe(true)
+  })
+
   test('una imagen propia elegida en el iPhone se envía y se proyecta', async ({ receiver, phone }) => {
     await phone.home.pairWith(await receiver.readyCode())
     await phone.app.goTo('Visuales')
-    await phone.library.upload.setInputFiles({ name: 'azul.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#00f"/></svg>') })
+    await phone.library.upload.setInputFiles(BLUE)
     await expect(receiver.root).toHaveAttribute('data-visual', /^media:/)
     await expect.poll(async () => {
       const [r, g, b] = await receiver.averageColor()
