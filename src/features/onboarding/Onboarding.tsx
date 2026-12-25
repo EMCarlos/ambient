@@ -1,10 +1,11 @@
 import { ChevronLeft, ChevronRight, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { gelNumber, gelTint, VISUAL_BY_ID } from '@/engine/visuals/meta'
-import { StageOverlay } from '@/features/studio/StageOverlay'
+import { MappingStage } from '@/features/studio/MappingStage'
 import { useStore } from '@/store'
 import { Button } from '@/ui/Button'
 import { EngineView } from '@/ui/EngineView'
+import { surfaceCount } from '@/ui/format'
 import { ConnectionIllustration, MappingIllustration, SurfacesIllustration } from './Illustrations'
 
 const TOTAL = 9
@@ -15,12 +16,8 @@ function Check({ children }: { children: ReactNode }) {
 }
 
 function Stage({ overlay, room }: { overlay?: boolean; room?: boolean }) {
-  const [vertex, setVertex] = useState<number | null>(null)
-  return (
-    <EngineView view={room ? 'room' : 'flat'} className="rounded-card border border-line">
-      {overlay && <StageOverlay selectedVertex={vertex} onSelectVertex={setVertex} />}
-    </EngineView>
-  )
+  if (overlay) return <MappingStage />
+  return <EngineView view={room ? 'room' : 'flat'} className="rounded-card border border-line" />
 }
 
 function WelcomeRoom() {
@@ -48,7 +45,8 @@ export function Onboarding() {
     const s = useStore.getState()
     s.setStudioMode('edit')
     if (step === 5 || step === 6) {
-      if (s.profile.surfaces.length === 0) s.addSurface('rect')
+      if (s.profile.surfaces.length === 0) s.coverScreen()
+      if (step === 5) s.select(useStore.getState().profile.surfaces[0]!.id)
       s.setPattern('grid')
     } else {
       s.setPattern('none')
@@ -161,8 +159,8 @@ export function Onboarding() {
             <Stage overlay />
             <SurfacesIllustration />
             <div className="flex items-center justify-between">
-              <span className="text-sm text-text-2" data-testid="onboarding-surface-count">{surfaces.length} {surfaces.length === 1 ? 'superficie' : 'superficies'}</span>
-              <Button onClick={() => st().addSurface('quad')} data-testid="onboarding-add-surface">Agregar superficie</Button>
+              <span className="text-sm text-text-2" data-testid="onboarding-surface-count">{surfaceCount(surfaces.length)}</span>
+              <Button onClick={() => st().addSurface()} data-testid="onboarding-add-surface">Agregar superficie</Button>
             </div>
           </>
         )}

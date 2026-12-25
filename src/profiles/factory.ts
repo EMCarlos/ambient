@@ -1,4 +1,4 @@
-import { newId } from '@/engine/mapping/geometry'
+import { fullScreen, newId } from '@/engine/mapping/geometry'
 import { DEFAULT_VISUAL_ID } from '@/engine/visuals/meta'
 import { PRESET_BY_ID } from './presets'
 import { SCHEMA_VERSION, type Profile } from './schema'
@@ -13,7 +13,7 @@ export function createProfile(name: string, overrides: Partial<Profile> = {}): P
     updatedAt: now,
     output: { width: 1280, height: 720 },
     mode: 'span',
-    surfaces: [],
+    surfaces: [fullScreen()],
     visualId: DEFAULT_VISUAL_ID,
     visualParams: {},
     gradePreset: 'standard',

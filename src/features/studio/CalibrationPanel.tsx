@@ -2,7 +2,6 @@ import { useStore } from '@/store'
 import type { Pattern } from '@/store/types'
 import { GRADE_PRESETS, LUMEN_NOTE } from '@/profiles/presets'
 import { Section, Slider, Toggle } from '@/ui/Controls'
-import { Sheet } from '@/ui/Sheet'
 
 const PATTERN_OPTIONS: { value: Pattern; label: string }[] = [
   { value: 'none', label: 'Ninguno' },
@@ -14,14 +13,14 @@ const PATTERN_OPTIONS: { value: Pattern; label: string }[] = [
 ]
 
 /** Calibration overlays, snapping and surface-colour presets. */
-export function CalibrationSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function CalibrationPanel() {
   const calibration = useStore((s) => s.calibration)
   const settings = useStore((s) => s.settings)
   const presetId = useStore((s) => s.profile.gradePreset)
   const st = useStore.getState
 
   return (
-    <Sheet open={open} title="Calibración" onClose={onClose} tall>
+    <>
       <Section title="Patrón de prueba">
         <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Patrón de prueba">
           {PATTERN_OPTIONS.map((o) => (
@@ -70,6 +69,6 @@ export function CalibrationSheet({ open, onClose }: { open: boolean; onClose: ()
         <p className="text-sm text-text-2">{GRADE_PRESETS.find((p) => p.id === presetId)?.hint}</p>
         <p className="text-sm text-warn">{LUMEN_NOTE}</p>
       </Section>
-    </Sheet>
+    </>
   )
 }

@@ -6,8 +6,9 @@ Todo corre en el navegador, sin backend propio y con servicios gratuitos.
 
 ## Qué incluye
 
-- **Mapping Studio**: superficies rectángulo, cuadrilátero y polígono; arrastre táctil de vértices con lupa, ajuste fino con D-pad (0,1 % / 1 %), imán a vértices y rejilla, deshacer/rehacer, modos Editar / Vista previa / Proyección.
-- **Motor de mapping**: homografía inversa por píxel en el fragment shader, máscaras, opacidad, brillo, saturación y tinte por superficie, modo continuo (un visual cruza todas las superficies) o independiente, coordenadas normalizadas y formato de salida estable.
+- **Mapping Studio**: un botón Agregar (4 esquinas, forma libre o toda la pantalla); se dibuja tocando las esquinas en cualquier orden. Lupa, zoom con dos dedos, ajuste fino (0,1 % / 1 %), imán a esquinas y rejilla, deshacer/rehacer, modos Editar / Vista previa / Proyección. La esquina que mueves se ilumina en la pared.
+- **Foto de la pared**: el proyector muestra 4 marcas, tomas una foto desde cualquier lugar y la app la endereza a lo que ve el proyector, para dibujar encima. Es exacta en el plano de las marcas. La foto se queda en el iPhone: no se envía ni se exporta.
+- **Motor de mapping**: homografía inversa por píxel en el fragment shader, máscaras, opacidad, brillo, saturación y tinte por superficie, un visual que cruza todas las superficies y uno propio para las que elijas, coordenadas normalizadas y formato de salida estable.
 - **22 visuales** en GLSL, con nombres en español: 12 de la lista base, 4 en estilo letras (Ramo de Lirios, Noche Buena, Dumbo, Lámpara de Lava) y 6 adaptados de Shadertoy con licencia abierta (créditos en Ajustes y en `src/engine/visuals/shaders/cc/NOTICE.md`), más importación de imágenes y videos MP4.
 - **Calibración**: rejilla, bordes, identificadores, patrones rojo/verde/azul/blanco, medidor de FPS.
 - **Perfiles** en IndexedDB con exportación e importación JSON validada (zod, esquema versionado) y perfil *Kitchen Demo*.

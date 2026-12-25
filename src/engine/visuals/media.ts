@@ -52,6 +52,7 @@ export async function createMediaVisual(mediaId: string): Promise<VisualInstance
 
   const pass = new Pass(buildFragment(BODY), { uMedia: { value: texture }, uMediaAspect: { value: aspect } })
   return {
+    prepare: (renderer) => pass.prepare(renderer),
     render(renderer, target, frame, w, h) {
       if (video && video.paused) void video.play().catch(() => undefined)
       pass.setFrame(frame, w, h)

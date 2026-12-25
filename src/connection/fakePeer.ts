@@ -13,8 +13,12 @@ export const net = {
   silentServer: false,
   /** Messages from the projector get lost and closes go unnoticed, like a phone out of Wi-Fi range. */
   phoneIsDeaf: false,
+  /** The projector is drawing and its messages pile up. Turning it off delivers them all at once. */
+  backlog: null as (() => void)[] | null,
   dials: 0,
-  reset() { Object.assign(this, { silentServer: false, phoneIsDeaf: false, dials: 0 }); this.peers.clear() },
+  reset() { Object.assign(this, { silentServer: false, phoneIsDeaf: false, backlog: null, dials: 0 }); this.peers.clear() },
+  wallIsBusy() { this.backlog = [] },
+  wallIsFree() { const waiting = this.backlog ?? []; this.backlog = null; for (const deliver of waiting) deliver() },
 }
 
 class FakeConn extends Emitter {
@@ -25,7 +29,8 @@ class FakeConn extends Emitter {
   send(message: unknown) {
     if (this.side === 'wall' && net.phoneIsDeaf) return
     const copy = structuredClone(message)
-    setTimeout(() => { if (this.other?.open) this.other.emit('data', copy) }, 5)
+    const deliver = () => { if (this.other?.open) this.other.emit('data', copy) }
+    setTimeout(() => { if (this.side === 'phone' && net.backlog) net.backlog.push(deliver); else deliver() }, 5)
   }
   close() {
     if (!this.open) return

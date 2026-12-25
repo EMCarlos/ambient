@@ -125,7 +125,8 @@ function ConnStatus() {
   const tone = c.status === 'connected' ? 'text-cyan' : c.status === 'failed' ? 'text-danger' : 'text-warn'
   return (
     <div role="status" className="rounded-control bg-surface-2 p-3 text-sm" data-testid="conn-status">
-      <div className={tone}>{label}{c.latencyMs != null && c.status === 'connected' ? `, ${c.latencyMs} ms` : ''}</div>
+      <div className={tone}>{label}</div>
+      {c.latencyMs != null && c.status === 'connected' && <div className="mt-1 text-text-2 tabular">Responde en {c.latencyMs} ms{c.wallFps ? ` · ${c.wallFps} imágenes por segundo en la pared` : ''}</div>}
       {c.error && <div className="mt-1 text-text-2">{c.error}</div>}
       {away && !c.error && <div className="mt-1 text-text-2">Puede estar apagado o dormido. Se conectará solo cuando responda y recibirá los cambios que hagas aquí.</div>}
       {c.transfer && <div className="mt-1 text-text-2">Enviando “{c.transfer.name}” {Math.round(c.transfer.progress * 100)}%</div>}

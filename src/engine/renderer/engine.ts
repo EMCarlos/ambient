@@ -1,17 +1,23 @@
 import * as THREE from 'three'
 import { resolveParams } from '@/engine/visuals/meta'
 import { VisualEngine } from '@/engine/visuals/engine'
-import { useStore } from '@/store'
+import { rotationPool, useStore } from '@/store'
 import { audioReactive } from '@/engine/audio/audioReactive'
 import { ProjectionRenderer } from './projection'
 import { RoomRenderer } from './room'
 import { Gl1Renderer, type Renderer } from './gl1'
 import { activeGuide } from './guide'
-import { Governor, QUALITY } from './quality'
+import { Governors, QUALITY, visualsKey } from './quality'
 import { webglVersion } from './support'
+import { coverCrop, ownVisual, ownVisualSizes, showsScene } from './ownVisuals'
+import { boundingBox } from '@/engine/mapping/geometry'
 import type { Surface } from '@/engine/mapping/types'
 
 export type EngineViewMode = 'flat' | 'room'
+
+/** The canvas holds the edges of the furniture, so it keeps more detail than the visuals inside them. */
+const MIN_CANVAS_SCALE = 0.6
+const WARM_EVERY_MS = 1500
 
 /**
  * Singleton render loop living outside React. It reads the Zustand store directly each frame,
@@ -32,7 +38,7 @@ class Engine {
   private lost = false
   private lastFrame = 0
   private lastTick = 0
-  private governor = new Governor()
+  private governors = new Governors()
   private frames = 0
   private fpsStamp = 0
   private displayId = ''
@@ -40,6 +46,7 @@ class Engine {
   private fadeStart = 0
   private fadeMs = 0
   private pruneAt = 0
+  private warmAt = 0
   private forceDraw = false
 
   constructor() {
@@ -51,6 +58,7 @@ class Engine {
     })
     this.canvas.addEventListener('webglcontextrestored', () => {
       this.lost = false
+      this.visuals?.recover()
       useStore.getState().setEngineStatus('ok')
       this.forceDraw = true
     })
@@ -132,39 +140,55 @@ class Engine {
     const interval = 1000 / fps
     if (!this.forceDraw && now - this.lastFrame < interval - 2) return
     const dtMs = Math.min(100, now - this.lastTick)
-    // A pause is not a slow frame, so the first frame after one is not measured.
-    if (settings.quality === 'auto' && this.lastFrame) this.governor.tick(now - this.lastFrame, interval)
+    const profile = st.profile
+    const own = ownVisualSizes(profile)
+    const { blackout } = st
+    const scene = showsScene(profile)
+    const keyFor = (id: string) => visualsKey(scene ? id : '', own.keys())
+    const fading = scene && (this.displayId !== this.targetId || this.targetId !== profile.visualId)
+    // A pause is not a slow frame and a blackout is not a fast one, so neither is measured.
+    if (settings.quality === 'auto' && this.lastFrame && !blackout) this.governors.tick(keyFor(profile.visualId), fading, now - this.lastFrame, interval)
     this.lastTick = now
     this.lastFrame = now
     this.forceDraw = false
 
-    const profile = st.profile
     const aspect = profile.output.width / profile.output.height
     const q = settings.quality === 'auto' ? QUALITY.medium : QUALITY[settings.quality]
-    const scale = (settings.quality === 'auto' ? this.governor.scale : 1) * (settings.lowPower ? 0.6 : 1)
+    const scaleFor = (id: string) => (settings.quality === 'auto' ? this.governors.scale(keyFor(id)) : 1) * (settings.lowPower ? 0.6 : 1)
+    const scale = scaleFor(profile.visualId)
 
     // canvas drawing buffer
-    const dpr = Math.min(window.devicePixelRatio || 1, q.maxDpr) * scale
+    const dpr = Math.min(window.devicePixelRatio || 1, q.maxDpr) * Math.max(MIN_CANVAS_SCALE, scale)
     const cw = Math.max(2, Math.round(this.host.clientWidth * dpr))
     const ch = Math.max(2, Math.round(this.host.clientHeight * dpr))
     if (this.canvas.width !== cw || this.canvas.height !== ch) this.renderer.setSize(cw, ch, false)
 
-    const vh = Math.max(144, Math.min(profile.output.height, Math.round(q.visualHeight * scale)))
-    this.visuals.setSize(vh * aspect, vh)
+    const heightAt = (s: number) => Math.max(144, Math.min(profile.output.height, Math.round(q.visualHeight * s)))
 
-    const blackout = st.blackout
     const textures = new Map<string, THREE.Texture | null>()
     const dt = st.playing ? dtMs / 1000 : 0
     const audio = settings.audioReactive ? audioReactive.levels() : ([0, 0, 0] as [number, number, number])
+    const inScene = (id: string) => scene && (id === this.displayId || id === this.targetId)
+    /** Part of the output a visual is drawn for. */
+    const extentOf = (id: string) => (!inScene(id) && own.get(id)) || { width: 1, height: 1 }
     const renderVisual = (id: string) => {
       if (textures.has(id)) return textures.get(id)!
-      const tex = this.visuals!.render(id, resolveParams(id, profile.visualParams[id]), dt, audio)
+      const part = extentOf(id)
+      // A visual on its way out keeps the scale it had settled on. At full size a heavy one would freeze the fade.
+      const vh = heightAt(id === this.displayId ? scaleFor(id) : scale)
+      const size = { width: vh * aspect * part.width, height: vh * part.height }
+      const tex = this.visuals!.render(id, resolveParams(id, profile.visualParams[id]), dt, audio, size)
       textures.set(id, tex)
       return tex
     }
 
     // crossfade bookkeeping
-    this.targetId = profile.visualId
+    if (this.targetId !== profile.visualId) {
+      // Another choice in the middle of a fade starts from the picture that was seen the most.
+      if (this.fadeStart && (now - this.fadeStart) * 2 > this.fadeMs) this.displayId = this.targetId
+      this.fadeStart = 0
+      this.targetId = profile.visualId
+    }
     if (!this.displayId) this.displayId = this.targetId
     let mix = 0
     if (!blackout) {
@@ -180,22 +204,25 @@ class Engine {
       }
     }
 
-    const active = new Set<string>([this.displayId, this.targetId])
-    if (profile.mode === 'independent') profile.surfaces.forEach((s) => s.visualId && active.add(s.visualId))
+    const active = new Set<string>([this.displayId, this.targetId, ...own.keys()])
+    this.visuals.active = active
 
     if (!blackout) {
       void this.visuals.ensure(this.displayId)
-      for (const id of active) renderVisual(id)
+      for (const id of active) if (inScene(id) || own.has(id)) renderVisual(id)
       if (this.visuals.isReady(this.targetId)) this.canvas.dataset.visual = this.targetId
-      if (now > this.pruneAt) { this.visuals.prune(active); this.pruneAt = now + 5000 }
+      if (now > this.pruneAt) { this.visuals.prune(); this.pruneAt = now + 5000 }
+      // The projector has time between visuals and its GPU is slow to compile them.
+      if (st.screen === 'receiver' && now > this.warmAt) { void this.visuals.warmNext(rotationPool(st)); this.warmAt = now + WARM_EVERY_MS }
     }
 
     const texFor = (s: Surface) => {
-      if (profile.mode === 'independent' && s.visualId) {
-        const t = textures.get(s.visualId) ?? null
-        return { a: t, b: t, mix: 0 }
+      const id = ownVisual(profile, s)
+      if (id) {
+        const t = textures.get(id) ?? null
+        return { a: t, b: t, mix: 0, crop: coverCrop(extentOf(id), boundingBox(s.vertices)) }
       }
-      return { a: textures.get(this.displayId) ?? null, b: textures.get(this.targetId) ?? null, mix }
+      return { a: textures.get(this.displayId) ?? null, b: textures.get(this.targetId) ?? null, mix, crop: null }
     }
 
     const room = this.view === 'room' ? this.room : null
@@ -203,7 +230,6 @@ class Engine {
     this.projection.render(
       {
         surfaces: profile.surfaces,
-        mode: profile.mode,
         aspect,
         grade: profile.grade,
         texFor,

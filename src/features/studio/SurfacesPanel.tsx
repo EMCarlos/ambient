@@ -1,35 +1,19 @@
 import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { VISUALS } from '@/engine/visuals/meta'
 import { MAX_NAME } from '@/profiles/schema'
 import { useStore } from '@/store'
 import { Button, IconButton } from '@/ui/Button'
-import { Section, Segmented, Slider, Toggle } from '@/ui/Controls'
-import { Sheet } from '@/ui/Sheet'
+import { Section, Slider, Toggle } from '@/ui/Controls'
 
-/** Surface list with per-surface appearance and visual assignment. */
-export function SurfacesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Surface list with per-surface appearance. */
+export function SurfacesPanel({ onForgetPhoto }: { onForgetPhoto: (() => void) | null }) {
   const surfaces = useStore((s) => s.profile.surfaces)
-  const mode = useStore((s) => s.profile.mode)
   const selectedId = useStore((s) => s.selectedSurfaceId)
-  const media = useStore((s) => s.media)
   const st = useStore.getState
   const sel = surfaces.find((s) => s.id === selectedId)
 
   return (
-    <Sheet open={open} title="Superficies" onClose={onClose} tall>
-      <Section title="Modo de contenido">
-        <Segmented
-          label="Modo de contenido"
-          value={mode}
-          options={[{ value: 'span', label: 'Un visual continuo' }, { value: 'independent', label: 'Visual por superficie' }]}
-          onChange={(m) => st().patchProfile({ mode: m })}
-        />
-        <p className="text-sm text-text-2">
-          {mode === 'span' ? 'Todas las superficies recortan un único visual que cruza la escena.' : 'Cada superficie puede mostrar su propio visual.'}
-        </p>
-      </Section>
-
+    <>
       <Section title={`Lista (${surfaces.length})`}>
         <ul className="space-y-2" data-testid="surface-list">
           {surfaces.map((s, i) => (
@@ -52,6 +36,7 @@ export function SurfacesSheet({ open, onClose }: { open: boolean; onClose: () =>
       {sel ? (
         <Section title={`Ajustes de ${sel.name}`}>
           <SurfaceName key={sel.id} name={sel.name} onRename={(name) => st().updateSurface(sel.id, { name })} />
+          {sel.kind === 'rect' && <Toggle label="Esquinas libres" hint="Cada esquina se mueve sola, para seguir la perspectiva." checked={false} onChange={() => st().updateSurface(sel.id, { kind: 'quad' }, true)} />}
           <Toggle label="Máscara" hint="Pinta negro encima para tapar objetos o ventanas." checked={sel.mask} onChange={(v) => st().updateSurface(sel.id, { mask: v }, true)} />
           <Slider label="Opacidad" value={sel.opacity} min={0} max={1} step={0.01} onChange={(v) => st().updateSurface(sel.id, { opacity: v })} onCommit={() => st().beginEdit()} />
           <Slider label="Brillo" value={sel.brightness} min={0} max={2} step={0.01} onChange={(v) => st().updateSurface(sel.id, { brightness: v })} onCommit={() => st().beginEdit()} />
@@ -66,19 +51,6 @@ export function SurfacesSheet({ open, onClose }: { open: boolean; onClose: () =>
               className="h-10 w-16 rounded-control border border-line bg-surface-2"
             />
           </label>
-          <label className="block space-y-1">
-            <span className="text-sm text-text-2">Visual asignado {mode === 'span' && '(solo en modo por superficie)'}</span>
-            <select
-              aria-label="Visual asignado"
-              value={sel.visualId ?? ''}
-              onChange={(e) => st().updateSurface(sel.id, { visualId: e.target.value || null }, true)}
-              className="min-h-11 w-full rounded-control border border-line bg-surface-2 px-3"
-            >
-              <option value="">Usar el del perfil</option>
-              {VISUALS.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-              {media.map((m) => <option key={m.id} value={`media:${m.id}`}>{m.name}</option>)}
-            </select>
-          </label>
           <div className="flex gap-2">
             <Button block icon={<Copy size={18} />} onClick={() => st().duplicateSurfaceById(sel.id)}>Duplicar</Button>
             <Button block variant="danger" icon={<Trash2 size={18} />} onClick={() => st().removeSurface(sel.id)}>Eliminar</Button>
@@ -87,7 +59,14 @@ export function SurfacesSheet({ open, onClose }: { open: boolean; onClose: () =>
       ) : (
         <p className="text-sm text-text-2">Selecciona una superficie para ajustar su apariencia.</p>
       )}
-    </Sheet>
+
+      {onForgetPhoto && (
+        <Section title="Foto de la pared">
+          <p className="text-sm text-text-2">Está guardada solo en este iPhone. No se envía al proyector ni sale al exportar el perfil.</p>
+          <Button block icon={<Trash2 size={18} />} onClick={onForgetPhoto}>Quitar la foto</Button>
+        </Section>
+      )}
+    </>
   )
 }
 

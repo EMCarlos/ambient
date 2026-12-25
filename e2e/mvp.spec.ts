@@ -72,25 +72,26 @@ test.describe('Mapping Studio', () => {
 
   test('agrega superficies de cada tipo y permite deshacer y rehacer', async ({ studio }) => {
     await studio.expectSurfaceCount(6)
-    await studio.addQuad.click()
-    await studio.addPoly.click()
-    await studio.expectSurfaceCount(8)
+    await studio.drawQuad()
+    await studio.drawShape([{ x: 0.02, y: 0.5 }, { x: 0.05, y: 0.9 }, { x: 0.01, y: 0.95 }])
+    await studio.coverScreen()
+    await studio.expectSurfaceCount(9)
     await studio.undo.click()
-    await studio.expectSurfaceCount(7)
-    await studio.redo.click()
     await studio.expectSurfaceCount(8)
+    await studio.redo.click()
+    await studio.expectSurfaceCount(9)
   })
 
   test('arrastra un vértice con el puntero y muestra la lupa', async ({ studio }) => {
-    await studio.addQuad.click()
+    await studio.drawQuad()
     const before = await studio.center(studio.handle(0))
-    await studio.dragHandle(0, 40, 30)
-    await expect.poll(async () => (await studio.center(studio.handle(0))).x).toBeGreaterThan(before.x + 20)
+    await studio.dragHandle(0, -40, 30)
+    await expect.poll(async () => (await studio.center(studio.handle(0))).x).toBeLessThan(before.x - 20)
     await expect(studio.loupe).toBeHidden()
   })
 
   test('el ajuste fino mueve el vértice seleccionado por pasos de 1 %', async ({ studio }) => {
-    await studio.addQuad.click()
+    await studio.drawQuad()
     await studio.stepCoarse.click()
     const before = await studio.center(studio.handle(0))
     await studio.nudgeRight.click()
@@ -98,7 +99,7 @@ test.describe('Mapping Studio', () => {
   })
 
   test('duplica y elimina la superficie seleccionada', async ({ studio }) => {
-    await studio.addRect.click()
+    await studio.drawQuad()
     await studio.duplicate.click()
     await studio.expectSurfaceCount(8)
     await studio.remove.click()
@@ -106,7 +107,7 @@ test.describe('Mapping Studio', () => {
   })
 
   test('la vista previa oculta los tiradores de edición', async ({ studio }) => {
-    await studio.addRect.click()
+    await studio.drawQuad()
     await expect(studio.handle(0)).toBeVisible()
     await studio.previewMode.click()
     await expect(studio.handle(0)).toBeHidden()
@@ -115,9 +116,9 @@ test.describe('Mapping Studio', () => {
   })
 
   test('la hoja de superficies permite renombrar y marcar una máscara', async ({ studio }) => {
-    await studio.addQuad.click()
+    await studio.drawQuad()
     await studio.openSurfaces()
-    const dialog = studio.surfacesSheet
+    const dialog = studio.moreSheet
     await dialog.getByRole('textbox', { name: 'Nombre de la superficie' }).fill('Ventana')
     await dialog.getByRole('switch', { name: 'Máscara' }).click()
     await expect(dialog.getByRole('switch', { name: 'Máscara' })).toBeChecked()
@@ -126,7 +127,7 @@ test.describe('Mapping Studio', () => {
 
   test('la calibración ofrece patrones RGB/blanco y la nota honesta de lúmenes', async ({ studio }) => {
     await studio.openCalibration()
-    const dialog = studio.calibrationSheet
+    const dialog = studio.moreSheet
     for (const name of ['Rejilla', 'Rojo', 'Verde', 'Azul', 'Blanco']) {
       await dialog.getByRole('radio', { name, exact: true }).click()
       await expect(dialog.getByRole('radio', { name, exact: true })).toBeChecked()
@@ -138,7 +139,7 @@ test.describe('Mapping Studio', () => {
 test.describe('Persistencia y perfiles', () => {
   test('el mapping editado se restaura tras recargar', async ({ app, studio }) => {
     await app.open('#/studio')
-    await studio.addQuad.click()
+    await studio.drawQuad()
     await studio.expectSurfaceCount(7)
     await app.waitForPersistedSurfaces(7)
     await app.page.reload()
@@ -169,7 +170,7 @@ test.describe('Persistencia y perfiles', () => {
 test.describe('Onboarding', () => {
   test.use({ skipTutorial: false })
 
-  test('recorre los 9 pasos en español y termina en proyección', async ({ app, onboarding, projection }) => {
+  test('recorre los 9 pasos en español y termina en proyección', async ({ app, onboarding, projection, studio }) => {
     await app.page.goto('/')
     await onboarding.expectStep(1)
     await onboarding.next.click()
@@ -181,6 +182,7 @@ test.describe('Onboarding', () => {
     await onboarding.expectStep(4)
     await onboarding.create.click()
     await onboarding.expectStep(5)
+    await expect(studio.handle(0)).toBeVisible()
     await onboarding.next.click()
     await onboarding.expectStep(6)
     await onboarding.addSurface.click()
@@ -195,6 +197,23 @@ test.describe('Onboarding', () => {
     await onboarding.expectStep(9)
     await onboarding.start.click()
     await expect(projection.root).toBeVisible()
+  })
+
+  test('funciona con un perfil que se quedó sin superficies', async ({ app, onboarding, settings, studio }) => {
+    await app.page.goto('/')
+    await onboarding.skip.click()
+    await app.goTo('Ajustes')
+    await settings.newProfile('Vacío')
+    await app.goTo('Mapping')
+    await studio.tapStage(0.5, 0.5)
+    await studio.remove.click()
+    await studio.expectSurfaceCount(0)
+    await studio.back.click()
+    await app.goTo('Ajustes')
+    await settings.restartOnboarding.click()
+    for (let step = 1; step < 5; step++) await onboarding.next.click()
+    await onboarding.expectStep(5)
+    await expect(studio.handle(0)).toBeVisible()
   })
 
   test('se puede saltar y reiniciar desde Ajustes', async ({ app, onboarding, settings, home }) => {

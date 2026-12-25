@@ -67,6 +67,10 @@ export class Pass {
     renderer.render(this.scene, camera)
   }
 
+  prepare(renderer: Renderer) {
+    return renderer.compileAsync(this.scene, camera)
+  }
+
   dispose() {
     this.material.dispose()
   }

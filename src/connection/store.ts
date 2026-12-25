@@ -8,7 +8,10 @@ export interface ConnectionState {
   role: ConnRole
   status: ConnStatus
   code: string | null
+  /** Controller: round trip of a message, counting the time it waits while the projector draws. */
   latencyMs: number | null
+  /** Controller: frames per second on the wall. */
+  wallFps: number | null
   error: string | null
   /** This pairing worked at least once and is remembered on this device. */
   paired: boolean
@@ -21,6 +24,7 @@ export const IDLE: ConnectionState = {
   status: 'idle',
   code: null,
   latencyMs: null,
+  wallFps: null,
   error: null,
   paired: false,
   transfer: null,

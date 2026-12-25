@@ -92,6 +92,13 @@ export function createSurface(kind: SurfaceKind, name: string, vertices?: Vec2[]
   }
 }
 
+const FULL = rectVertices(0.5, 0.5, 1, 1)
+/** Covers everything the projector reaches. */
+/** A quad near the middle of the picture. Each `n` is a bit further, so several do not hide one another. */
+export const middleQuad = (n: number) => rectVertices(0.5 + (n % 5) * 0.05, 0.5 + (n % 5) * 0.05, 0.3, 0.3)
+export const fullScreen = () => createSurface('quad', 'Toda la pantalla', FULL.map((v) => ({ ...v })))
+export const isFullScreen = (s: Surface) => s.vertices.length === 4 && FULL.every((c) => s.vertices.some((v) => v.x === c.x && v.y === c.y))
+
 export function duplicateSurface(s: Surface, offset = 0.03): Surface {
   return {
     ...s,
@@ -124,9 +131,4 @@ export function translateSurface(s: Surface, dx: number, dy: number): Surface {
   const ddx = clamp(dx, -bb.minX, 1 - bb.maxX)
   const ddy = clamp(dy, -bb.minY, 1 - bb.maxY)
   return { ...s, vertices: s.vertices.map((v) => ({ x: v.x + ddx, y: v.y + ddy })) }
-}
-
-/** Converts a rect surface into a free quad, allowing perspective distortion. */
-export function toQuad(s: Surface): Surface {
-  return s.kind === 'rect' ? { ...s, kind: 'quad' } : s
 }
