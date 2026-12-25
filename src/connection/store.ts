@@ -10,6 +10,8 @@ export interface ConnectionState {
   code: string | null
   /** Controller: round trip of a message, counting the time it waits while the projector draws. */
   latencyMs: number | null
+  /** Controller: the projector confirmed the last change made here. */
+  settled: boolean
   /** Controller: frames per second on the wall. */
   wallFps: number | null
   error: string | null
@@ -17,6 +19,10 @@ export interface ConnectionState {
   paired: boolean
   /** Controller: progress of the file being sent, or null. */
   transfer: { name: string; progress: number } | null
+  /** Controller: files offered that the projector has not said it holds. */
+  filesPending: string[]
+  /** Controller: files the projector cannot take. */
+  filesRefused: string[]
 }
 
 export const IDLE: ConnectionState = {
@@ -24,10 +30,13 @@ export const IDLE: ConnectionState = {
   status: 'idle',
   code: null,
   latencyMs: null,
+  settled: false,
   wallFps: null,
   error: null,
   paired: false,
   transfer: null,
+  filesPending: [],
+  filesRefused: [],
 }
 
 export const useConnection = create<ConnectionState>(() => IDLE)

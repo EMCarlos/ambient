@@ -15,19 +15,21 @@ const undeliverable = new Set<string>()
 /** iPhone side of one connection: offers files and streams the wanted ones one at a time. */
 export class MediaSender {
   private offered = new Set<string>()
+  private pending = new Set<string>()
   private queue = Promise.resolve()
 
-  constructor(private readonly channel: Channel) {}
+  constructor(private readonly channel: Channel) { this.report() }
 
   async offer(ids: Iterable<string>) {
-    for (const id of ids) {
-      if (this.offered.has(id) || undeliverable.has(id)) continue
-      this.offered.add(id)
+    const fresh = [...new Set(ids)].filter((id) => !this.offered.has(id) && !undeliverable.has(id))
+    for (const id of fresh) { this.offered.add(id); this.pending.add(id) }
+    if (fresh.length) this.report()
+    for (const id of fresh) {
       const rec = await getMedia(id)
       if (!this.channel.open) return
-      if (!rec) { this.offered.delete(id); continue }
+      if (!rec) { this.offered.delete(id); this.held(id); continue }
       if (rec.size > MAX_MEDIA_BYTES) {
-        undeliverable.add(id)
+        this.refuse(id)
         useStore.getState().setToast(`“${rec.name}” supera 25 MB y no se enviará al proyector.`)
         continue
       }
@@ -41,13 +43,28 @@ export class MediaSender {
   }
 
   rejected({ id, reason }: MessageOf<'media-reject'>) {
-    undeliverable.add(id)
+    this.refuse(id)
     useStore.getState().setToast(`El proyector rechazó el archivo: ${reason}`)
+  }
+
+  /** The projector holds the file, or there is nothing left to send. */
+  held(id: string) {
+    if (this.pending.delete(id)) this.report()
+  }
+
+  private refuse(id: string) {
+    undeliverable.add(id)
+    this.pending.delete(id)
+    this.report()
+  }
+
+  private report() {
+    if (this.channel.open) useConnection.setState({ filesPending: [...this.pending], filesRefused: [...undeliverable] })
   }
 
   private async stream(id: string) {
     const rec = await getMedia(id)
-    if (!rec) return
+    if (!rec) { this.held(id); return }
     const buf = await rec.blob.arrayBuffer()
     const total = Math.max(1, Math.ceil(buf.byteLength / CHUNK_BYTES))
     try {
@@ -71,7 +88,9 @@ export class MediaReceiver {
 
   async offered(offer: MessageOf<'media-offer'>) {
     if (offer.size > MAX_MEDIA_BYTES) { this.reject(offer.id, 'demasiado grande'); return }
-    if ((await getMedia(offer.id)) || !this.channel.open) return
+    const stored = await getMedia(offer.id)
+    if (!this.channel.open) return
+    if (stored) { this.channel.send({ t: 'media-have', id: offer.id }); return }
     this.incoming.set(offer.id, { offer, chunks: [], received: 0 })
     this.channel.send({ t: 'media-want', id: offer.id })
   }
@@ -91,6 +110,7 @@ export class MediaReceiver {
       return
     }
     useStore.setState((s) => ({ media: [...s.media.filter((m) => m.id !== id), info] }))
+    if (this.channel.open) this.channel.send({ t: 'media-have', id })
   }
 
   private reject(id: string, reason: string) {

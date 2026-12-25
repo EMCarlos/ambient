@@ -12,7 +12,6 @@ export function activeGuide({ screen, studioMode, calibration, receivedGuide, se
   switch (screen) {
     case 'receiver': return receivedGuide
     case 'projection': return { ...NO_GUIDE, pattern }
-    case 'onboarding': return studioMode === 'edit' ? adjusting : { ...NO_GUIDE, pattern }
     case 'studio':
       if (marks) return { ...NO_GUIDE, marks }
       return studioMode === 'edit' ? adjusting : NO_GUIDE

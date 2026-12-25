@@ -50,7 +50,7 @@ class Engine {
   private forceDraw = false
 
   constructor() {
-    this.canvas.style.cssText = 'width:100%;height:100%;display:block;touch-action:none;background:#000'
+    this.canvas.style.cssText = 'width:100%;height:100%;display:block;pointer-events:none;background:#000'
     this.canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault()
       this.lost = true
@@ -62,17 +62,16 @@ class Engine {
       useStore.getState().setEngineStatus('ok')
       this.forceDraw = true
     })
-    this.canvas.addEventListener('pointerdown', (e) => { if (this.view === 'room') this.room?.pointerDown(e.clientX) })
-    this.canvas.addEventListener('pointermove', (e) => { if (this.view === 'room') this.room?.pointerMove(e.clientX, this.canvas.clientWidth) })
-    for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) this.canvas.addEventListener(type, () => this.room?.pointerUp())
   }
+
+  /** Turns the 3D kitchen with a swipe, in widths of the view. null lets it swing back. */
+  turnRoom(by: number | null) { this.room?.turn(by) }
 
   /** Mounts the canvas inside `host` and starts the loop. `room` renders the 3D kitchen preview. Returns an unmount function. */
   attach(host: HTMLElement, view: EngineViewMode = 'flat'): () => void {
     this.init()
     this.host = host
     this.view = this.room ? view : 'flat'
-    this.canvas.style.touchAction = this.view === 'room' ? 'pan-y' : 'none'
     host.appendChild(this.canvas)
     this.ro?.disconnect()
     this.ro = new ResizeObserver(() => { this.forceDraw = true })

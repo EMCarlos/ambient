@@ -131,8 +131,9 @@ export class RoomRenderer {
   private signature = ''
   private aspect = 16 / 9
   private yaw = 0.42
-  private dragYaw = 0
-  private dragging: { x: number; yaw: number } | null = null
+  private turned = 0
+  private held = false
+  private lastTime = 0
   private reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
   private shared = {
     uFrame: { value: this.target.texture as THREE.Texture },
@@ -258,12 +259,10 @@ export class RoomRenderer {
     this.beam.geometry = beamGeo
   }
 
-  pointerDown(x: number) { this.dragging = { x, yaw: this.dragYaw } }
-  pointerMove(x: number, width: number) {
-    if (!this.dragging) return
-    this.dragYaw = THREE.MathUtils.clamp(this.dragging.yaw + ((x - this.dragging.x) / Math.max(1, width)) * 2.2, -1.25, 0.55)
+  turn(by: number | null) {
+    this.held = by !== null
+    if (by !== null && !this.reduced) this.turned = THREE.MathUtils.clamp(by * 0.9, -0.5, 0.5)
   }
-  pointerUp() { this.dragging = null }
 
   render(canvasW: number, canvasH: number, timeSec: number, on: boolean) {
     const r = this.renderer
@@ -272,8 +271,10 @@ export class RoomRenderer {
     dustU.uTime!.value = this.reduced ? 0 : timeSec
     dustU.uPx!.value = (canvasH / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2)) * 0.0032
 
-    const sway = this.reduced || this.dragging ? 0 : Math.sin(timeSec * 0.12) * 0.07
-    const yaw = this.yaw + this.dragYaw + sway
+    if (!this.held) this.turned = THREE.MathUtils.damp(this.turned, 0, 6, Math.min(0.1, timeSec - this.lastTime))
+    this.lastTime = timeSec
+    const sway = this.reduced ? 0 : Math.sin(timeSec * 0.12) * 0.07
+    const yaw = this.yaw + this.turned + sway
     const radius = 3.6
     this.camera.aspect = canvasW / canvasH
     this.camera.fov = canvasW / canvasH < 1.2 ? 50 : 36

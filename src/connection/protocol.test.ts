@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createKitchenDemo } from '@/profiles/kitchenDemo'
-import { generateCode, normalizeCode, parseMessage, PROTOCOL_VERSION } from './protocol'
+import { generateCode, normalizeCode, pairCodeFrom, parseMessage, PROTOCOL_VERSION } from './protocol'
 
 const show = { visualId: 'aurora', playing: true, blackout: false, sleepInMs: null, sinceSwitchMs: 10 }
 
@@ -37,5 +37,13 @@ describe('protocolo v2', () => {
     const code = generateCode()
     expect(normalizeCode(` ${code.slice(0, 3).toLowerCase()}-${code.slice(3)} `)).toBe(code)
     expect(normalizeCode('ABC10O')).toBeNull()
+  })
+
+  it('saca el código del QR del proyector y rechaza los demás QR', () => {
+    expect(pairCodeFrom('https://emcarlos.github.io/ambient/#/home?connect=ABC234')).toBe('ABC234')
+    expect(pairCodeFrom('abc234')).toBe('ABC234')
+    expect(pairCodeFrom('https://example.com/?connect=')).toBeNull()
+    expect(pairCodeFrom('https://example.com/ABC234')).toBeNull()
+    expect(pairCodeFrom('WIFI:S:casa;T:WPA;P:clave;;')).toBeNull()
   })
 })

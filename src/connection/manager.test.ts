@@ -143,6 +143,26 @@ it('el iPhone sabe a cuántas imágenes por segundo va la pared', async () => {
   expect(phone.link().wallFps).toBe(28)
 })
 
+it('el iPhone sabe si la pared ya tiene su último toque', async () => {
+  const { wall, phone } = await pair()
+  expect(phone.link().settled).toBe(true)
+  phone.store.getState().setVisual('aurora')
+  expect(phone.link().settled).toBe(false)
+  await pass(200)
+  expect([wall.visual(), phone.link().settled]).toEqual(['aurora', true])
+  wall.off()
+  await pass(10_000)
+  expect(phone.link().settled).toBe(false)
+})
+
+it('una pared que dejó de dibujar no cuenta como proyectando', async () => {
+  const { wall, phone } = await pair()
+  wall.store.getState().setFps(28)
+  wall.store.getState().setEngineStatus('lost')
+  await pass(2500)
+  expect(phone.link().wallFps).toBeNull()
+})
+
 it('salir un momento de la app durante un reintento no deja al iPhone sin reconectar', async () => {
   const { wall, phone } = await pair()
   wall.connection.stop()

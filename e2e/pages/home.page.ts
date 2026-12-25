@@ -5,7 +5,7 @@ export class HomePage {
   readonly activeVisual: Locator
   readonly profileSummary: Locator
   readonly blackout: Locator
-  readonly startProjection: Locator
+  readonly scene: Locator
   readonly connectOpen: Locator
   readonly connectDialog: Locator
   readonly connStatus: Locator
@@ -15,7 +15,7 @@ export class HomePage {
     this.activeVisual = page.getByTestId('active-visual')
     this.profileSummary = page.getByRole('button', { name: /^Perfil:/ })
     this.blackout = page.getByTestId('blackout')
-    this.startProjection = page.getByTestId('start-projection')
+    this.scene = page.getByTestId('home-scene')
     this.connectOpen = page.getByTestId('connect-open')
     this.connectDialog = page.getByRole('dialog', { name: 'Conectar proyector' })
     this.connStatus = this.connectDialog.getByTestId('conn-status')
@@ -50,7 +50,6 @@ export class HomePage {
 
   async pairWith(code: string) {
     await this.openConnect()
-    await this.connectDialog.getByRole('radio', { name: 'Receptor' }).click()
     await this.connectDialog.getByTestId('pair-code').fill(code)
     await this.connectDialog.getByRole('button', { name: 'Conectar', exact: true }).click()
     await expect(this.connStatus).toContainText('Conectado', { timeout: 45_000 })
@@ -61,8 +60,25 @@ export class HomePage {
     await expect(this.connStatus).toContainText('Conectado', { timeout: 45_000 })
   }
 
-  /** The button reports the live connection without opening the dialog. */
+  /** Inicio says so only after the projector confirmed what it shows. */
   async expectConnected() {
-    await expect(this.connectOpen).toContainText('Conectado', { timeout: 45_000 })
+    await expect(this.connectOpen).toContainText('Ya puedes bloquear el iPhone', { timeout: 45_000 })
+  }
+
+  /** Mirroring and HDMI: the wall copies this screen. */
+  async projectFromHere() {
+    await this.openConnect()
+    await this.connectDialog.getByText('Otras formas').click()
+    await this.connectDialog.getByTestId('start-projection').click()
+  }
+
+  /** Swipes the scene by a share of its width. Negative goes left, to the next visual. */
+  async swipeScene(share: number) {
+    const box = (await this.scene.boundingBox())!
+    const y = box.y + box.height * 0.6, from = box.x + box.width / 2
+    await this.page.mouse.move(from, y)
+    await this.page.mouse.down()
+    await this.page.mouse.move(from + box.width * share, y, { steps: 12 })
+    await this.page.mouse.up()
   }
 }

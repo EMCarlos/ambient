@@ -3,10 +3,10 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 type Variant = 'primary' | 'ghost' | 'danger' | 'quiet' | 'connect'
 
 const STYLES: Record<Variant, string> = {
-  primary: 'bg-amber text-amber-ink font-bold hover:bg-amber-soft',
+  primary: 'bg-accent text-accent-ink font-bold hover:bg-accent-soft',
   ghost: 'bg-surface-2 text-text-1 border border-line hover:border-line-strong',
   quiet: 'bg-transparent text-text-2 hover:text-text-1 hover:bg-surface-2',
-  danger: 'bg-danger text-amber-ink font-bold hover:opacity-90',
+  danger: 'bg-danger text-bg font-bold hover:opacity-90',
   connect: 'bg-cyan-tint text-text-1 [&_svg]:text-cyan border border-cyan/45 font-semibold hover:border-cyan',
 }
 
@@ -43,7 +43,7 @@ export function IconButton({ label, active, className = '', children, ...rest }:
       title={label}
       aria-pressed={active}
       {...rest}
-      className={`press inline-flex size-11 items-center justify-center rounded-control border disabled:opacity-40 disabled:pointer-events-none ${active ? 'border-amber bg-amber-tint text-amber-soft' : 'border-line bg-surface-2 text-text-1 hover:border-line-strong'} ${className}`}
+      className={`press inline-flex size-11 items-center justify-center rounded-control border disabled:opacity-40 disabled:pointer-events-none ${active ? 'border-accent bg-accent-tint text-accent-soft' : 'border-line bg-surface-2 text-text-1 hover:border-line-strong'} ${className}`}
     >
       {children}
     </button>
