@@ -21,6 +21,8 @@ export interface Settings {
   audioReactive: boolean
   lastProfileId: string | null
   homeView: 'room' | 'flat'
+  /** Shows the wall photo, or the demo kitchen, behind the surfaces in Mapping Studio. */
+  studioBackdrop: boolean
   /** Rotation list sent by the iPhone. Only used while this device is the projector. */
   receivedPool: string[] | null
 }
@@ -39,6 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
   audioReactive: false,
   lastProfileId: null,
   homeView: 'room',
+  studioBackdrop: true,
   receivedPool: null,
 }
 

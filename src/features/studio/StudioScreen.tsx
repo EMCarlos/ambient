@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera, ChevronLeft, ChevronRight, Copy, Crosshair, Ellipsis, Hexagon, Plus, Presentation, Redo2, Scan, Square, Trash2, Undo2, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera, ChevronLeft, ChevronRight, Copy, Crosshair, Ellipsis, Hexagon, Image, ImageOff, Plus, Presentation, Redo2, Scan, Square, Trash2, Undo2, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { middleQuad } from '@/engine/mapping/geometry'
 import { orderCorners } from '@/engine/mapping/photo'
@@ -36,6 +36,9 @@ export function StudioScreen() {
   const fps = useStore((s) => s.fps)
   const showFps = useStore((s) => s.settings.showFps)
   const { photo, save, remove } = useWallPhoto()
+  const demo = useStore((s) => s.profile.backdrop)
+  const black = useStore((s) => !s.settings.studioBackdrop)
+  const shown = black ? null : photo
   const st = useStore.getState
   const selected = surfaces.find((s) => s.id === selectedId)
   const edit = mode === 'edit'
@@ -44,7 +47,7 @@ export function StudioScreen() {
 
   const start = (kind: Draft['kind']) => { setAdding(false); setDrawn(0); st().startDraft(kind) }
 
-  const onDrawn = () => { setDrawn(drawn + 1); if (photo) st().startDraft('quad') }
+  const onDrawn = () => { setDrawn(drawn + 1); if (shown) st().startDraft('quad') }
 
   const forgetPhoto = (known: OpenPhoto) => {
     void remove()
@@ -60,6 +63,7 @@ export function StudioScreen() {
         onDone={(taken) => {
           void save(taken).catch(() => st().setToast('No hay espacio para guardar la foto. Sirve hasta que salgas de aquí.'))
           setShooting(false)
+          st().patchSettings({ studioBackdrop: true })
           st().setStudioMode('edit')
           start('quad')
         }}
@@ -75,13 +79,14 @@ export function StudioScreen() {
           <h1 className="font-display truncate text-[22px] leading-tight">Mapping Studio</h1>
           <p className="truncate text-xs text-text-2">{name}, {surfaceCount(surfaces.length)}{showFps && `, ${fps} FPS`}</p>
         </div>
+        {(photo || demo) && <IconButton label="Imagen de fondo" aria-pressed={!black} onClick={() => st().patchSettings({ studioBackdrop: black })}>{black ? <ImageOff size={20} /> : <Image size={20} />}</IconButton>}
         <IconButton label="Deshacer" disabled={!canUndo || !!draft} onClick={() => st().undo()}><Undo2 size={20} /></IconButton>
         <IconButton label="Rehacer" disabled={!canRedo || !!draft} onClick={() => st().redo()}><Redo2 size={20} /></IconButton>
       </header>
 
       <div className="px-3">
         {/* With a photo the next piece of furniture is one glance away, so drawing goes on. */}
-        <MappingStage photo={photo} onDrawn={onDrawn} />
+        <MappingStage photo={shown} black={black} onDrawn={onDrawn} />
       </div>
 
       <div className="scroll-y flex-1 space-y-4 px-3 py-3">

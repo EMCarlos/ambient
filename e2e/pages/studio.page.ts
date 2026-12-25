@@ -29,6 +29,7 @@ export class StudioPage {
   readonly remove: Locator
   readonly loupe: Locator
   readonly wallPhoto: Locator
+  readonly backdrop: Locator
 
   constructor(readonly page: Page) {
     this.root = page.getByTestId('studio')
@@ -54,6 +55,7 @@ export class StudioPage {
     this.remove = page.getByRole('button', { name: 'Eliminar superficie' })
     this.loupe = page.getByTestId('loupe')
     this.wallPhoto = this.stage.getByTestId('wall-photo')
+    this.backdrop = page.getByRole('button', { name: 'Imagen de fondo' })
   }
 
   handle(index: number) {

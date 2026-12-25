@@ -95,6 +95,33 @@ test('una foto tomada de lado se endereza a lo que ve el proyector y se dibuja e
   await expect(studio.wallPhoto).toBeVisible()
 })
 
+test('el fondo cambia entre la foto y negro, y las superficies se quedan', async ({ app, studio, photoSetup }) => {
+  const usePhoto = async () => {
+    await photoSetup.use.click()
+    await studio.draft.getByRole('button', { name: 'Cancelar' }).click()
+    await expect(studio.wallPhoto).toBeVisible()
+  }
+  await studio.photo.click()
+  await photoSetup.library.setInputFiles(wallPhoto())
+  await photoSetup.placePins(PINS)
+  await usePhoto()
+  await studio.previewMode.click()
+  const empty = async () => Math.max(...(await studio.colorAt(0.5, 0.03)))
+  expect(await empty()).toBeGreaterThan(30)
+
+  await studio.backdrop.click()
+  await expect(studio.wallPhoto).toHaveCount(0)
+  await expect.poll(empty).toBeLessThan(5)
+  await expect.poll(async () => Math.max(...(await studio.colorAt(0.17, 0.3)))).toBeGreaterThan(60)
+  await studio.expectSurfaceCount(6)
+
+  await app.page.reload()
+  await expect(studio.backdrop).toHaveAttribute('aria-pressed', 'false')
+  await expect(studio.wallPhoto).toHaveCount(0)
+  await studio.photo.click()
+  await usePhoto()
+})
+
 test('sin tocar la vista también se agrega y se mueve una superficie', async ({ app, studio }) => {
   const press = async (button: import('@playwright/test').Locator) => { await button.focus(); await app.page.keyboard.press('Enter') }
   await press(studio.add)
