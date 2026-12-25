@@ -29,7 +29,7 @@ function snap(p: Vec2, skip: string | null, radius: number): Vec2 {
 }
 
 /** The projector's picture on the phone. Surfaces are drawn, picked and adjusted on it by touch. */
-export function MappingStage({ photo = null, onDrawn }: { photo?: OpenPhoto | null; onDrawn?: () => void }) {
+export function MappingStage({ photo = null, black = false, onDrawn }: { photo?: OpenPhoto | null; /** Nothing behind the surfaces, not even the demo kitchen. */ black?: boolean; onDrawn?: () => void }) {
   const drag = useRef<Drag | null>(null)
   /** Selection before the finger went down. The first finger of a zoom also picks what it touches. */
   const picked = useRef<[string | null, number | null]>([null, null])
@@ -136,7 +136,7 @@ export function MappingStage({ photo = null, onDrawn }: { photo?: OpenPhoto | nu
     >
       {(size, k) => (
         <div data-testid="stage-overlay" className="absolute inset-0">
-          <EngineView className="size-full" wall={photo && <WallPicture photo={photo} size={size} dim={!edit} />} light={photo ? light : 1} />
+          <EngineView className="size-full" wall={photo ? <WallPicture photo={photo} size={size} dim={!edit} /> : black ? false : null} light={photo ? light : 1} />
           <Outlines width={1.5 / k} />
           {ids && surfaces.map((s, i) => <SurfaceTag key={s.id} surface={s} index={i + 1} k={k} />)}
           {edit && !draft && selected?.vertices.map((v, i) => <Handle key={i} at={v} k={k} on={vertex === i} testId={`handle-${i}`} />)}
