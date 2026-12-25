@@ -256,13 +256,13 @@ class ConnectionManager {
       const c = peer.connect(peerIdFor(code), { reliable: true, serialization: 'binary' })
       const lost = () => { if (this.conn === c) this.dialFailed('El proyector se desconectó.', true) }
       clearTimeout(this.openTimer)
-      this.openTimer = setTimeout(() => failed('El proyector no respondió. Revisa el código y que la página Receptor esté abierta.', true), OPEN_TIMEOUT_MS)
+      this.openTimer = setTimeout(() => failed('El proyector no respondió. Revisa el código y que AMBIENT esté abierto en él.', true), OPEN_TIMEOUT_MS)
       c.on('open', () => {
         if (this.peer !== peer) return
         clearTimeout(this.openTimer)
         this.conn = c
         this.sender = new MediaSender(c)
-        set({ status: 'connected', error: null })
+        set({ status: 'connected', error: null, wallFps: null })
         this.send({ t: 'hello', role: 'controller', v: PROTOCOL_VERSION, ack: 0 })
         this.sceneDirty = true
         this.guideSent = ''
@@ -295,6 +295,7 @@ class ConnectionManager {
       case 'show': this.apply(onShow(this.outbox, m.ack, m.show, now)); break
       case 'pong': set({ latencyMs: now - m.ts, wallFps: m.fps || null }); break
       case 'media-want': void this.sender?.wanted(m.id); break
+      case 'media-have': this.sender?.held(m.id); break
       case 'media-reject': this.sender?.rejected(m); break
     }
   }
@@ -307,6 +308,7 @@ class ConnectionManager {
     this.wallScreen = screen ?? null
     this.fitOutput()
     this.apply(onHello(this.outbox, ack, show, Date.now()))
+    this.send({ t: 'ping', ts: Date.now() })
   }
 
   private fitOutput() {
@@ -317,6 +319,7 @@ class ConnectionManager {
 
   private apply({ outbox, send, adopt }: Step) {
     this.outbox = outbox
+    set({ settled: outbox.linked && !outbox.pending })
     if (send) this.send(send)
     if (!adopt) return
     const { switchedAt, ...show } = adopt
@@ -365,7 +368,7 @@ class ConnectionManager {
       const m = parseMessage(raw)
       if (!m) return
       this.lastSeen = Date.now()
-      if (m.t === 'ping') this.send({ t: 'pong', ts: m.ts, fps: useStore.getState().fps })
+      if (m.t === 'ping') this.send({ t: 'pong', ts: m.ts, fps: drawnFps() })
       else onMessage(m)
     })
     c.on('close', lost)
@@ -430,6 +433,7 @@ class ConnectionManager {
     clearTimeout(this.syncTimer)
     this.syncTimer = undefined
     this.outbox = unlink(this.outbox)
+    set({ settled: false, filesPending: [] })
     this.sender = null
     this.inbox = null
     this.wallScreen = null
@@ -482,6 +486,12 @@ const rememberedProjector = () => {
   return typeof code === 'string' ? normalizeCode(code) : null
 }
 
+/** Frames that reach the wall now. A hidden page or a lost GPU leaves the last count behind. */
+function drawnFps() {
+  const { fps, engineStatus } = useStore.getState()
+  return document.hidden || engineStatus === 'lost' ? 0 : fps
+}
+
 const mediaIds = (visualIds: (string | null)[]) => visualIds.flatMap((id) => (id && isMediaId(id) ? [id.slice('media:'.length)] : []))
 
 function sceneChanged(s: AppStore, prev: AppStore): boolean {
@@ -498,7 +508,7 @@ const loadPeer = () => import('peerjs').then((m) => m.Peer, () => null)
 
 function friendlyError(type: string): string {
   switch (type) {
-    case 'peer-unavailable': return 'No se encontró el proyector. Verifica el código y que la página Receptor esté abierta.'
+    case 'peer-unavailable': return 'No se encontró el proyector. Revisa el código y que AMBIENT esté abierto en él.'
     case 'unavailable-id': return 'El servidor aún guarda la sesión anterior de este proyector. Reintentando…'
     case 'network': return 'Sin conexión con el servidor de emparejamiento.'
     case 'server-error': return 'El servidor de emparejamiento no responde.'

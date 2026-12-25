@@ -3,15 +3,16 @@ import { useEffect, useState } from 'react'
 import { middleQuad } from '@/engine/mapping/geometry'
 import { orderCorners } from '@/engine/mapping/photo'
 import type { Surface } from '@/engine/mapping/types'
+import { useConnection } from '@/connection/store'
 import { useStore } from '@/store'
 import type { Draft } from '@/store/types'
 import { Button, IconButton } from '@/ui/Button'
 import { Segmented } from '@/ui/Controls'
-import { surfaceCount } from '@/ui/format'
+import { surfaceCount, visualName } from '@/ui/format'
 import { MappingStage } from './MappingStage'
 import { MoreSheet } from './MoreSheet'
 import { PhotoSetup } from './PhotoSetup'
-import { GelChip, VisualPicker, visualName } from './VisualPicker'
+import { GelChip, VisualPicker } from './VisualPicker'
 import { useWallPhoto, type OpenPhoto } from './WallPicture'
 
 const STEPS = [
@@ -39,6 +40,7 @@ export function StudioScreen() {
   const demo = useStore((s) => s.profile.backdrop)
   const black = useStore((s) => !s.settings.studioBackdrop)
   const shown = black ? null : photo
+  const hasProjector = useConnection((c) => c.role === 'controller')
   const st = useStore.getState
   const selected = surfaces.find((s) => s.id === selectedId)
   const edit = mode === 'edit'
@@ -118,7 +120,11 @@ export function StudioScreen() {
                 )}
               </>
             )}
-            <Button variant="primary" block className="min-h-14 text-base" icon={<Presentation size={20} />} onClick={() => { st().setStudioMode('preview'); st().go('projection') }}>Proyectar en la pared</Button>
+            {hasProjector ? (
+              <Button variant="primary" block className="min-h-14 text-base" onClick={() => st().go('home')}>Listo</Button>
+            ) : (
+              <Button variant="primary" block className="min-h-14 text-base" icon={<Presentation size={20} />} onClick={() => { st().setStudioMode('preview'); st().go('projection') }}>Proyectar desde este iPhone</Button>
+            )}
           </>
         )}
       </div>

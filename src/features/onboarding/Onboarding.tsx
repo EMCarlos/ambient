@@ -1,232 +1,162 @@
-import { ChevronLeft, ChevronRight, Play, RotateCcw } from 'lucide-react'
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { gelNumber, gelTint, VISUAL_BY_ID } from '@/engine/visuals/meta'
-import { MappingStage } from '@/features/studio/MappingStage'
+import { motion } from 'motion/react'
+import { ChevronLeft, ChevronRight, Layers } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { useConnection } from '@/connection/store'
+import { useWallNews } from '@/connection/wall'
+import { gelNumber, VISUAL_BY_ID } from '@/engine/visuals/meta'
+import { ConnectPanel } from '@/features/connect/ConnectPanel'
 import { useStore } from '@/store'
 import { Button } from '@/ui/Button'
 import { EngineView } from '@/ui/EngineView'
 import { surfaceCount } from '@/ui/format'
-import { ConnectionIllustration, MappingIllustration, SurfacesIllustration } from './Illustrations'
+import { gelStyle } from '@/ui/gelStyle'
+import { FurnitureIllustration, WholeScreenIllustration } from './Illustrations'
 
-const TOTAL = 9
+const TOTAL = 4
 const AMBIENCES = ['lily-bloom', 'golden-hour', 'aurora', 'nebula', 'ocean-waves', 'bioluminescence']
 
-function Check({ children }: { children: ReactNode }) {
-  return <li className="flex gap-2 text-[15px] text-text-1"><span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-amber" />{children}</li>
-}
+/** `keep` leaves the surfaces of someone who repeats the tutorial. */
+type Layout = 'screen' | 'furniture' | 'keep'
 
-function Stage({ overlay, room }: { overlay?: boolean; room?: boolean }) {
-  if (overlay) return <MappingStage />
-  return <EngineView view={room ? 'room' : 'flat'} className="rounded-card border border-line" />
-}
-
-function WelcomeRoom() {
-  return (
-    <div aria-hidden className="absolute inset-x-0 top-0 h-[64dvh]">
-      <EngineView view="room" className="size-full" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/30 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-bg to-transparent" />
-    </div>
-  )
-}
-
-/** Nine-step guided setup, restartable from Settings. */
+/** First run: connect, surfaces, ambience, done. Settings can start it again. */
 export function Onboarding() {
   const [step, setStep] = useState(1)
-  const [name, setName] = useState('Mi primer mapping')
-  const [saveName, setSaveName] = useState('')
-  const [saved, setSaved] = useState(false)
-  const surfaces = useStore((s) => s.profile.surfaces)
+  const [direction, setDirection] = useState(1)
+  const [own] = useState(() => {
+    const { profile } = useStore.getState()
+    return !profile.backdrop && profile.surfaces.length ? profile : null
+  })
+  const [layout, setLayout] = useState<Layout>(own ? 'keep' : 'screen')
+  const [created, setCreated] = useState<string | null>(null)
   const visualId = useStore((s) => s.profile.visualId)
-  const profileName = useStore((s) => s.profile.name)
+  const connected = useConnection((c) => c.role === 'controller' && c.status === 'connected')
+  const wall = useWallNews()
   const st = useStore.getState
 
-  useEffect(() => {
-    const s = useStore.getState()
-    s.setStudioMode('edit')
-    if (step === 5 || step === 6) {
-      if (s.profile.surfaces.length === 0) s.coverScreen()
-      if (step === 5) s.select(useStore.getState().profile.surfaces[0]!.id)
-      s.setPattern('grid')
-    } else {
-      s.setPattern('none')
-    }
-  }, [step])
-
-  useEffect(() => () => useStore.getState().setPattern('none'), [])
-
-  const finish = (to: 'home' | 'projection') => {
+  const finish = (to: 'home' | 'studio') => {
     st().patchSettings({ onboardingDone: true })
-    if (to === 'projection') st().setStudioMode('preview')
+    if (to === 'studio') st().setStudioMode('edit')
     st().go(to)
   }
 
-  const next = () => setStep((n) => Math.min(TOTAL, n + 1))
-  const back = () => setStep((n) => Math.max(1, n - 1))
+  const applyLayout = () => {
+    const id = layout === 'keep' ? own!.id : created
+    if (id) st().selectProfile(id)
+    else setCreated(st().newProfile('Mi espacio').id)
+  }
+
+  const move = (by: 1 | -1) => {
+    if (step === 2 && by === 1) applyLayout()
+    setDirection(by)
+    setStep(step + by)
+  }
 
   return (
-    <main className="safe-t relative flex min-h-0 flex-1 flex-col" data-testid="onboarding">
-      {step === 1 && <WelcomeRoom />}
-      <header className="relative z-10 flex items-center justify-between px-4 pt-3">
-        <div className="text-sm text-text-2" aria-live="polite">Paso {step} de {TOTAL}</div>
-        <button type="button" onClick={() => finish('home')} className="press min-h-11 px-2 text-sm text-text-2 hover:text-text-1">Saltar tutorial</button>
-      </header>
-      <div className="relative z-10 mx-4 mt-1 flex gap-1" role="progressbar" aria-valuemin={1} aria-valuemax={TOTAL} aria-valuenow={step}>
-        {Array.from({ length: TOTAL }, (_, i) => (
-          <span key={i} className={`h-1 flex-1 rounded-full ${i < step ? 'bg-amber' : 'bg-surface-3'}`} />
-        ))}
+    <main className="spill flex min-h-0 flex-1 flex-col" data-testid="onboarding">
+      <div className="relative">
+        <EngineView view="room" fit="fill" className="h-[30dvh]" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-bg/80 via-transparent to-bg" />
+        <header className="safe-t absolute inset-x-0 top-0 flex items-center justify-between px-4">
+          <p className="text-sm text-text-1" aria-live="polite">Paso {step} de {TOTAL}</p>
+          <button type="button" onClick={() => finish('home')} className="press min-h-11 px-2 text-sm text-text-1">Saltar tutorial</button>
+        </header>
+        <div className="absolute inset-x-4 bottom-0 flex gap-1" role="progressbar" aria-label="Avance del tutorial" aria-valuemin={1} aria-valuemax={TOTAL} aria-valuenow={step}>
+          {Array.from({ length: TOTAL }, (_, i) => <span key={i} className={`h-1 flex-1 rounded-full ${i < step ? 'bg-accent' : 'bg-surface-3'}`} />)}
+        </div>
       </div>
 
-      <section className="scroll-y relative z-10 flex-1 space-y-5 px-4 py-5" aria-live="polite">
-        {step === 1 && (
-          <div className="pointer-events-none flex min-h-[60dvh] flex-col justify-end gap-4">
-            <h1 className="font-display text-5xl leading-none">AMBIENT</h1>
-            <p className="max-w-sm text-lg text-text-1">Convierte paredes, puertas y muebles de tu cocina en lienzos de luz.</p>
-            <p className="text-[15px] text-text-2">Te guiamos en nueve pasos cortos.</p>
-          </div>
-        )}
+      <div className="scroll-y flex-1 overflow-x-hidden px-4 py-5">
+        <motion.section key={step} initial={step === 1 && direction === 1 ? false : { opacity: 0, x: direction * 32 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }} className="space-y-5">
+          {step === 1 && (
+            <>
+              <Heading title="Conecta el proyector">El proyector dibuja los visuales por su cuenta y el iPhone queda como control remoto.</Heading>
+              <ConnectPanel />
+            </>
+          )}
 
-        {step === 2 && (
-          <>
-            <h1 className="font-display text-3xl">Prepara el proyector</h1>
-            <Stage room />
-            <p className="text-sm text-text-2">Así se ve: el proyector pinta la luz sobre la pared y los muebles. Desliza para girar la escena.</p>
-            <ul className="space-y-3">
-              <Check>Colócalo a unos 2 a 3 m de la pared, firme y a la altura del centro de la escena.</Check>
-              <Check>Enciéndelo y espera a que termine de arrancar.</Check>
-              <Check>En el HY320 desactiva el keystone automático: el mapping hace esa corrección por ti.</Check>
-              <Check>Oscurece la habitación: el HY320 ronda los 200 ANSI lúmenes y rinde mejor con poca luz.</Check>
-            </ul>
-          </>
-        )}
+          {step === 2 && (
+            <>
+              <Heading title="¿Dónde quieres la luz?">Puedes cambiarlo cuando quieras en Mapping.</Heading>
+              <div role="radiogroup" aria-label="Dónde proyectar" className="space-y-2">
+                {own && <Choice on={layout === 'keep'} onPick={() => setLayout('keep')} art={<span className="grid h-15 w-24 shrink-0 place-items-center rounded-[6px] bg-bg text-steel-soft"><Layers aria-hidden /></span>} title={`Dejar ${own.name}`} text={surfaceCount(own.surfaces.length)} />}
+                <Choice on={layout === 'screen'} onPick={() => setLayout('screen')} art={<WholeScreenIllustration />} title="Toda la pantalla" text="Una pared lisa. No hay nada que ajustar." />
+                <Choice on={layout === 'furniture'} onPick={() => setLayout('furniture')} art={<FurnitureIllustration />} title="Muebles y paredes" text="Al terminar tomas una foto y tocas las esquinas de cada mueble." />
+              </div>
+            </>
+          )}
 
-        {step === 3 && (
-          <>
-            <h1 className="font-display text-3xl">Conecta sin cables (o con uno)</h1>
-            <ConnectionIllustration />
-            <div className="space-y-3 text-[15px] text-text-1">
-              <p><strong>AirPlay:</strong> abre el Centro de control del iPhone, toca Duplicar pantalla y elige el proyector. Una web no puede iniciar el espejo por ti.</p>
-              <p><strong>Modo Receptor:</strong> abre AMBIENT en el navegador del proyector, ve a Receptor y escanea el código desde aquí. Es la vía más estable.</p>
-              <p><strong>HDMI:</strong> un adaptador USB-C a HDMI da imagen sin latencia. La web no puede detectarlo; verás la imagen en la pared.</p>
-            </div>
-            <details className="rounded-control border border-line bg-surface-1 p-3">
-              <summary className="min-h-11 cursor-pointer py-2 text-[15px]">Si no conecta</summary>
-              <ul className="mt-2 space-y-2 text-sm text-text-2">
-                <li>iPhone y proyector deben estar en la misma red Wi-Fi.</li>
-                <li>Reinicia el proyector y vuelve a abrir Duplicar pantalla.</li>
-                <li>Si AirPlay no aparece, usa el Modo Receptor o el cable HDMI.</li>
-              </ul>
-            </details>
-          </>
-        )}
-
-        {step === 4 && (
-          <>
-            <h1 className="font-display text-3xl">Crea tu primer mapping</h1>
-            <MappingIllustration />
-            <p className="text-[15px] text-text-1">Un mapping guarda dónde está cada superficie de tu escena. Dale un nombre para empezar.</p>
-            <label className="block space-y-1">
-              <span className="text-sm text-text-2">Nombre del mapping</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} className="min-h-11 w-full rounded-control border border-line bg-surface-2 px-3" />
-            </label>
-            <Button
-              variant="primary"
-              block
-              onClick={() => {
-                st().newProfile(name)
-                setSaveName(name)
-                st().setToast('Mapping creado')
-                next()
-              }}
-              data-testid="onboarding-create"
-            >
-              Crear mapping
-            </Button>
-          </>
-        )}
-
-        {step === 5 && (
-          <>
-            <h1 className="font-display text-3xl">Calibra las 4 esquinas</h1>
-            <Stage overlay />
-            <p className="text-[15px] text-text-1">Con la rejilla luminosa, arrastra cada esquina hasta que coincida con la superficie real. Toca una esquina y mantén para ver la lupa.</p>
-          </>
-        )}
-
-        {step === 6 && (
-          <>
-            <h1 className="font-display text-3xl">Agrega más superficies</h1>
-            <Stage overlay />
-            <SurfacesIllustration />
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-text-2" data-testid="onboarding-surface-count">{surfaceCount(surfaces.length)}</span>
-              <Button onClick={() => st().addSurface()} data-testid="onboarding-add-surface">Agregar superficie</Button>
-            </div>
-          </>
-        )}
-
-        {step === 7 && (
-          <>
-            <h1 className="font-display text-3xl">Guarda tu perfil</h1>
-            <p className="text-[15px] text-text-1">Tu mapping se guarda en este dispositivo y puedes exportarlo desde Ajustes. Elige el nombre final.</p>
-            <label className="block space-y-1">
-              <span className="text-sm text-text-2">Nombre del perfil</span>
-              <input value={saveName || profileName} onChange={(e) => { setSaveName(e.target.value); setSaved(false) }} className="min-h-11 w-full rounded-control border border-line bg-surface-2 px-3" />
-            </label>
-            <Button variant="primary" block onClick={() => { st().renameProfile(saveName || profileName); setSaved(true); st().setToast('Perfil guardado') }} data-testid="onboarding-save">
-              {saved ? 'Guardado' : 'Guardar perfil'}
-            </Button>
-          </>
-        )}
-
-        {step === 8 && (
-          <>
-            <h1 className="font-display text-3xl">Elige un ambiente</h1>
-            <Stage room />
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Ambiente inicial">
-              {AMBIENCES.map((id) => {
-                const m = VISUAL_BY_ID.get(id)!
-                const on = visualId === id
-                return (
+          {step === 3 && (
+            <>
+              <Heading title="Elige un ambiente">Hay {VISUAL_BY_ID.size} en el muestrario. Empieza con uno de estos.</Heading>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Ambiente inicial">
+                {AMBIENCES.map((id) => (
                   <button
                     key={id}
                     type="button"
                     role="radio"
-                    aria-checked={on}
-                    onClick={() => st().setVisual(id)}
-                    data-on={on}
-                    style={{ '--gel': gelTint(id) } as CSSProperties}
+                    aria-checked={visualId === id}
+                    onClick={() => st().chooseVisual(id)}
+                    data-on={visualId === id}
+                    style={gelStyle(id)}
                     className="gel press flex min-h-16 items-end justify-between gap-2 px-3 pt-6 pb-2.5 text-left text-[15px]"
                   >
-                    <span className="font-semibold">{m.name}</span>
-                    <span className="font-display text-lg leading-none tabular">{gelNumber(id)}</span>
+                    <span className="font-semibold">{VISUAL_BY_ID.get(id)!.name}</span>
+                    <span className="font-display shrink-0 text-lg leading-none whitespace-nowrap tabular">{gelNumber(id)}</span>
                   </button>
-                )
-              })}
-            </div>
-          </>
-        )}
+                ))}
+              </div>
+            </>
+          )}
 
-        {step === 9 && (
-          <div className="flex min-h-[50dvh] flex-col justify-center gap-4">
-            <h1 className="font-display text-3xl">Todo listo</h1>
-            <p className="text-[15px] text-text-1">Inicia la proyección: la pantalla se queda limpia, solo con la imagen. Mantén pulsado para ver los controles y toca dos dedos dos veces para un blackout inmediato.</p>
-            <Button variant="primary" block icon={<Play size={20} />} onClick={() => finish('projection')} data-testid="onboarding-start">Iniciar proyección</Button>
-            <Button block onClick={() => finish('home')}>Ir al inicio</Button>
-          </div>
-        )}
-      </section>
+          {step === 4 && (
+            <>
+              <Heading title={wall?.ready ? 'Ya está en la pared' : 'Todo listo'}>
+                {wall?.ready
+                  ? 'Puedes bloquear el iPhone o usar otras apps. La luz sigue sola.'
+                  : wall
+                    ? `${wall.title}. ${wall.detail}`
+                    : 'Cuando tengas el proyector encendido, toca Conectar proyector en Inicio.'}
+              </Heading>
+              <ul className="space-y-3 text-[15px] text-text-1">
+                <li>Desliza la escena de Inicio para cambiar de ambiente.</li>
+                <li>En Mapping mueves las superficies y le das un visual a cada una.</li>
+              </ul>
+              <div className="space-y-2">
+                {layout === 'furniture' && <Button variant="primary" block className="min-h-15 text-lg" onClick={() => finish('studio')} data-testid="onboarding-furniture">Marcar mis muebles</Button>}
+                <Button variant={layout === 'furniture' ? 'ghost' : 'primary'} block className="min-h-15 text-lg" onClick={() => finish('home')} data-testid="onboarding-finish">Ir a Inicio</Button>
+              </div>
+            </>
+          )}
+        </motion.section>
+      </div>
 
-      <footer className="safe-b relative z-10 flex items-center gap-2 border-t border-line bg-bg/90 px-4 py-3">
-        <Button onClick={back} disabled={step === 1} icon={<ChevronLeft size={18} />} aria-label="Atrás">Atrás</Button>
-        <Button onClick={() => setStep(1)} variant="quiet" aria-label="Reiniciar tutorial" icon={<RotateCcw size={18} />} className="px-3" />
-        <div className="flex-1" />
+      <footer className="safe-b flex items-center justify-between gap-2 border-t border-line bg-bg px-4 py-3">
+        <Button onClick={() => move(-1)} disabled={step === 1} icon={<ChevronLeft size={18} />}>Atrás</Button>
         {step < TOTAL && (
-          <Button variant="primary" onClick={next} aria-label="Siguiente">
-            Siguiente <ChevronRight size={18} />
+          <Button variant={step > 1 || connected ? 'primary' : 'ghost'} onClick={() => move(1)}>
+            {step === 1 && !connected ? 'Seguir sin proyector' : 'Siguiente'} <ChevronRight size={18} />
           </Button>
         )}
       </footer>
     </main>
+  )
+}
+
+const Heading = ({ title, children }: { title: string; children: ReactNode }) => (
+  <div className="space-y-1.5">
+    <h1 className="font-display text-3xl leading-tight">{title}</h1>
+    <p className="text-[15px] text-text-2">{children}</p>
+  </div>
+)
+
+function Choice({ on, onPick, art, title, text }: { on: boolean; onPick: () => void; art: ReactNode; title: string; text: string }) {
+  return (
+    <button type="button" role="radio" aria-checked={on} onClick={onPick} className={`press flex w-full items-center gap-3 rounded-control border p-2.5 text-left ${on ? 'border-accent bg-accent-tint' : 'border-line bg-surface-1'}`}>
+      {art}
+      <span>
+        <span className="block text-[15px] font-semibold text-text-1">{title}</span>
+        <span className="block text-sm text-text-2">{text}</span>
+      </span>
+    </button>
   )
 }

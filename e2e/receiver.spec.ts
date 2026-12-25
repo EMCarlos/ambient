@@ -208,12 +208,13 @@ test.describe('Modo Receptor (WebRTC con PeerJS)', () => {
       const [r, g, b] = await receiver.averageColor()
       return b! > 20 && b! > 3 * Math.max(r!, g!)
     }, { timeout: 30_000 }).toBe(true)
+    await phone.app.goTo('Inicio')
+    await phone.home.expectConnected()
   })
 
   test('un código inexistente falla con un estado real, sin simular conexión', async ({ app, home }) => {
     await app.open('#/home')
     await home.openConnect()
-    await home.connectDialog.getByRole('radio', { name: 'Receptor' }).click()
     await home.connectDialog.getByTestId('pair-code').fill('ZZZZ99')
     await home.connectDialog.getByRole('button', { name: 'Conectar', exact: true }).click()
     await expect(home.connectDialog.getByTestId('conn-status')).not.toContainText(/^Conectado/, { timeout: 5_000 })

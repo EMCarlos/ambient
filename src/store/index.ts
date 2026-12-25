@@ -105,6 +105,8 @@ export interface AppStore {
   /** The user picks a visual for the scene. Says so when no surface would show it. */
   chooseVisual: (id: string) => void
   setVisualParams: (visualId: string, patch: Partial<VisualParams>) => void
+  /** The visual that `nextVisual` would bring. With shuffle on it is a new draw each time. */
+  peekVisual: (dir: 1 | -1) => string
   nextVisual: (dir?: 1 | -1) => void
   randomVisual: () => void
   toggleFavorite: (id: string) => void
@@ -378,12 +380,12 @@ export const useStore = create<AppStore>((set, get) => {
     setVisualParams(visualId, patch) {
       mutate((p) => ({ ...p, visualParams: { ...p.visualParams, [visualId]: { ...resolveParams(visualId, p.visualParams[visualId]), ...patch } } }))
     },
-    nextVisual(dir = 1) {
+    peekVisual(dir) {
       const { profile } = get()
       const pool = rotationPool(get())
-      const id = dir === 1 ? pickNext({ current: profile.visualId, pool, shuffle: profile.playback.shuffle }) : pickPrevious(profile.visualId, pool)
-      get().setVisual(id)
+      return dir === 1 ? pickNext({ current: profile.visualId, pool, shuffle: profile.playback.shuffle }) : pickPrevious(profile.visualId, pool)
     },
+    nextVisual: (dir = 1) => get().setVisual(get().peekVisual(dir)),
     randomVisual() {
       get().setVisual(pickNext({ current: get().profile.visualId, pool: rotationPool(get()), shuffle: true }))
     },

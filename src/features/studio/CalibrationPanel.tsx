@@ -30,7 +30,7 @@ export function CalibrationPanel() {
               role="radio"
               aria-checked={calibration.pattern === o.value}
               onClick={() => st().setPattern(o.value)}
-              className={`press min-h-11 rounded-control border text-sm ${calibration.pattern === o.value ? 'border-amber bg-amber-tint font-semibold text-amber-soft' : 'border-line bg-surface-2'}`}
+              className={`press min-h-11 rounded-control border text-sm ${calibration.pattern === o.value ? 'border-accent bg-accent-tint font-semibold text-accent-soft' : 'border-line bg-surface-2'}`}
             >
               {o.label}
             </button>
@@ -60,7 +60,7 @@ export function CalibrationPanel() {
               role="radio"
               aria-checked={presetId === p.id}
               onClick={() => st().setGradePreset(p.id)}
-              className={`press min-h-11 rounded-control border text-sm ${presetId === p.id ? 'border-amber bg-amber-tint font-semibold text-amber-soft' : 'border-line bg-surface-2'}`}
+              className={`press min-h-11 rounded-control border text-sm ${presetId === p.id ? 'border-accent bg-accent-tint font-semibold text-accent-soft' : 'border-line bg-surface-2'}`}
             >
               {p.name}
             </button>

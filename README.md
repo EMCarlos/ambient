@@ -1,6 +1,6 @@
 # AMBIENT
 
-PWA móvil de video mapping dinámico. Desde un iPhone controlas un proyector (pensado para el Magcubic/Aquanano HY320 Mini: Android 11, 1280×720, ~200 ANSI) y conviertes puertas, paredes y muebles en superficies de luz.
+PWA móvil de video mapping dinámico. Desde un iPhone controlas un proyector (pensado para el Magcubic HY320 Pro, Android 13) y conviertes puertas, paredes y muebles en superficies de luz.
 
 Todo corre en el navegador, sin backend propio y con servicios gratuitos.
 
@@ -13,8 +13,10 @@ Todo corre en el navegador, sin backend propio y con servicios gratuitos.
 - **Calibración**: rejilla, bordes, identificadores, patrones rojo/verde/azul/blanco, medidor de FPS.
 - **Perfiles** en IndexedDB con exportación e importación JSON validada (zod, esquema versionado) y perfil *Kitchen Demo*.
 - **Presets de superficie**: Standard, Dark Wood, Black Surface, Bright Neon, White Surface.
-- **Modo Receptor** con WebRTC (PeerJS): el proyector abre la web, muestra código y QR, y el iPhone se empareja.
-- **Onboarding** de 9 pasos en español, reiniciable desde Ajustes.
+- **El proyector dibuja solo**: abre AMBIENT (app descargable en `/tv` o su navegador), muestra un QR y un código, y el iPhone se empareja una vez por WebRTC (PeerJS). Inicio avisa cuándo puedes bloquear el iPhone, solo después de que el proyector lo confirma.
+- **Conectar** con el QR, leído con la cámara dentro de la app, o con el código. Duplicar pantalla y HDMI están en "Otras formas".
+- **Color del ambiente**: los botones y acentos toman el tono del visual activo, con contraste AA en los 22. Deslizar la escena cambia de ambiente.
+- **Tutorial** de 4 pasos en español, reiniciable desde Ajustes.
 - Reproducción automática, playlists, transiciones, temporizador de apagado, aleatorio, favoritos, bajo consumo, calidad gráfica, 30/60 FPS y reactivo al audio opcional.
 
 ## Requisitos
@@ -50,8 +52,8 @@ El workflow `.github/workflows/deploy.yml` publica en GitHub Pages con `BASE_PAT
 ## Limitaciones conocidas
 
 - **AirPlay no se puede iniciar ni detectar desde la web.** iOS exige que el usuario active *Duplicar pantalla* desde el Centro de control. AMBIENT lo guía paso a paso y lo declara como «no detectable desde la web». Tampoco detecta un cable HDMI.
-- **Safari/iOS**: el reactivo al audio pide permiso de micrófono; el bloqueo de pantalla del iPhone detiene la proyección. La web pide Wake Lock cuando el navegador lo permite.
-- **Modo Receptor** requiere un navegador moderno en el proyector con WebGL 2 y acceso a Internet en ambos dispositivos para la señalización. Redes muy restringidas pueden bloquear WebRTC.
+- **Safari/iOS**: el reactivo al audio pide permiso de micrófono y el lector de QR, de cámara. Al duplicar pantalla o usar HDMI, bloquear el iPhone corta la proyección.
+- **El proyector** necesita un navegador con WebGL 1 o 2, e Internet en ambos dispositivos para emparejarse. Redes muy restringidas pueden bloquear WebRTC.
 - **Brillo físico**: los presets de superficie optimizan la imagen, pero no aumentan los lúmenes del proyector. Sobre madera oscura o negro, la imagen será tenue.
 - El HY320 es un equipo de ~200 ANSI lúmenes: usa el espacio con poca luz ambiente.
 - Los videos importados se limitan a 150 MB y se guardan en IndexedDB; Safari puede liberar almacenamiento si el dispositivo se queda sin espacio.

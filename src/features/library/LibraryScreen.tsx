@@ -1,6 +1,6 @@
 import { ImagePlus, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useRef, useState, type CSSProperties } from 'react'
-import { CATEGORY_LABELS, gelNumber, gelTint, VISUALS, VISUAL_BY_ID } from '@/engine/visuals/meta'
+import { CATEGORY_LABELS, gelNumber, VISUALS, VISUAL_BY_ID } from '@/engine/visuals/meta'
 import { useStore } from '@/store'
 import { Button } from '@/ui/Button'
 import { VisualCard } from '@/ui/VisualCard'
@@ -48,7 +48,7 @@ export function LibraryScreen() {
 
       <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 border-b border-line bg-bg px-4 py-3">
         <div className="flex min-w-0 items-baseline gap-2" aria-label={`En uso: ${activeName}`}>
-          <span className="font-display text-lg tabular" style={{ color: activeMedia ? 'var(--color-steel-soft)' : gelTint(profile.visualId) }}>{gelNumber(profile.visualId)}</span>
+          <span className={`font-display text-lg tabular ${activeMedia ? 'text-steel-soft' : 'text-accent'}`}>{gelNumber(profile.visualId)}</span>
           <span className="font-display truncate text-xl leading-tight">{activeName}</span>
         </div>
         <Button icon={<SlidersHorizontal size={16} />} onClick={() => setParamsFor(profile.visualId)} data-testid="open-params">Ajustar</Button>
@@ -62,7 +62,7 @@ export function LibraryScreen() {
             role="radio"
             aria-checked={filter === f.value}
             onClick={() => setFilter(f.value)}
-            className={`press min-h-11 rounded-full border px-4 text-sm ${filter === f.value ? 'border-amber bg-amber-tint font-semibold text-amber-soft' : 'border-line bg-surface-1 text-text-2'}`}
+            className={`press min-h-11 rounded-full border px-4 text-sm ${filter === f.value ? 'border-accent bg-accent-tint font-semibold text-accent-soft' : 'border-line bg-surface-1 text-text-2'}`}
           >
             {f.label}
           </button>

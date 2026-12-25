@@ -4,6 +4,7 @@ import { audioReactive } from '@/engine/audio/audioReactive'
 import { GRADE_PRESETS, LUMEN_NOTE, PRESET_BY_ID } from '@/profiles/presets'
 import { useStore } from '@/store'
 import { SLEEP_MINUTES, type Quality } from '@/store/types'
+import { accentOf } from '@/ui/accent'
 import { Button } from '@/ui/Button'
 import { Section, Segmented, Slider, Toggle } from '@/ui/Controls'
 import { surfaceCount } from '@/ui/format'
@@ -17,7 +18,7 @@ const OUTPUTS = [
   { value: '1080x1080', label: '1:1' },
 ]
 
-const chip = (on: boolean) => `press min-h-11 rounded-full border px-4 text-sm ${on ? 'border-amber bg-amber-tint font-semibold text-amber-soft' : 'border-line bg-surface-1 text-text-2'}`
+const chip = (on: boolean) => `press min-h-11 rounded-full border px-4 text-sm ${on ? 'border-accent bg-accent-tint font-semibold text-accent-soft' : 'border-line bg-surface-1 text-text-2'}`
 
 function Advanced({ children }: { children: ReactNode }) {
   return (
@@ -81,10 +82,10 @@ export function SettingsScreen() {
           {profiles.map((p) => {
             const on = p.id === profile.id
             return (
-              <li key={p.id} className={`flex items-center gap-2 rounded-control border p-1 pl-4 ${on ? 'border-amber bg-amber-tint' : 'border-line bg-surface-1'}`}>
+              <li key={p.id} className={`flex items-center gap-2 rounded-control border p-1 pl-4 ${on ? 'border-accent bg-accent-tint' : 'border-line bg-surface-1'}`}>
                 <button type="button" className="press min-h-12 min-w-0 flex-1 text-left" onClick={() => st.selectProfile(p.id)} aria-pressed={on}>
-                  <div className={`truncate font-semibold ${on ? 'text-amber-soft' : 'text-text-1'}`}>{p.name}</div>
-                  <div className={`text-xs ${on ? 'text-amber-soft' : 'text-text-2'}`}>{surfaceCount(p.surfaces.length)}{on ? ', en uso' : ''}</div>
+                  <div className={`truncate font-semibold ${on ? 'text-accent-soft' : 'text-text-1'}`}>{p.name}</div>
+                  <div className={`text-xs ${on ? 'text-accent-soft' : 'text-text-2'}`}>{surfaceCount(p.surfaces.length)}{on ? ', en uso' : ''}</div>
                 </button>
                 {profiles.length > 1 && <button type="button" aria-label={`Eliminar ${p.name}`} className="press flex size-11 items-center justify-center rounded-[11px] text-text-2 hover:text-danger" onClick={() => st.removeProfile(p.id)}><Trash2 size={18} /></button>}
               </li>
@@ -154,9 +155,9 @@ export function SettingsScreen() {
         <ul className="space-y-2" data-testid="credits">
           {VISUALS.filter((v) => v.credit).map((v) => (
             <li key={v.id} className="rounded-control border border-line bg-surface-1 px-4 py-2 text-sm">
-              <div className="text-text-1"><span className="font-display tabular" style={{ color: gelTint(v.id) }}>{gelNumber(v.id)}</span> {v.name}, adaptación de “{v.credit!.work}”, de {v.credit!.author}</div>
+              <div className="text-text-1"><span className="font-display tabular" style={{ color: accentOf(gelTint(v.id)).accent }}>{gelNumber(v.id)}</span> {v.name}, adaptación de “{v.credit!.work}”, de {v.credit!.author}</div>
               <div className="flex flex-wrap gap-x-4">
-                <a href={v.credit!.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-amber-soft underline-offset-4 hover:underline">Original en Shadertoy</a>
+                <a href={v.credit!.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-accent-soft underline-offset-4 hover:underline">Original en Shadertoy</a>
                 <a href={LICENSE_URL[v.credit!.license]} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-text-2 underline-offset-4 hover:underline">{v.credit!.license}</a>
               </div>
             </li>

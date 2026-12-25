@@ -104,9 +104,10 @@ describe('activeGuide', () => {
   const guide = (screen: Screen, more: Partial<Parameters<typeof activeGuide>[0]> = {}) => activeGuide({ ...base, screen, ...more })
   const adjusting = { ...NO_GUIDE, pattern: 'grid', borders: true, surfaceId: 'puerta', corner: 2 }
 
-  it('estudio en edición y tutorial muestran patrón, bordes y lo que se ajusta', () => {
+  it('solo el estudio en edición muestra patrón, bordes y lo que se ajusta', () => {
     expect(guide('studio')).toEqual(adjusting)
-    expect(guide('onboarding')).toEqual(adjusting)
+    expect(guide('onboarding')).toEqual(NO_GUIDE)
+    expect(guide('home')).toEqual(NO_GUIDE)
     expect(guide('studio', { studioMode: 'preview' })).toEqual(NO_GUIDE)
   })
   it('mientras se dibuja una superficie muestra sus puntos', () => {

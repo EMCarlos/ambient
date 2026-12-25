@@ -92,17 +92,16 @@ export function ReceiverScreen() {
       <WallGuide />
       {overlay && (
         <div className="absolute inset-0 grid place-items-center bg-bg/90 p-6">
-          <div className="flex max-w-3xl flex-wrap items-center justify-center gap-10">
+          <div className="flex max-w-3xl items-center justify-center max-sm:flex-col gap-[clamp(1.25rem,4vw,2.5rem)]">
             <div className="text-center">
               <div className="font-display text-4xl">AMBIENT</div>
-              <div className="text-xl text-text-2">Receptor</div>
-              <p className="mt-2 text-text-2">Abre AMBIENT en tu iPhone, toca Conectar, elige Receptor e ingresa:</p>
-              <div className="mt-4 font-mono text-7xl tracking-[0.25em] text-amber" data-testid="receiver-code">{c.code ?? '------'}</div>
+              <p className="mx-auto mt-2 max-w-xs text-text-2">En tu iPhone abre AMBIENT, toca Conectar proyector y escanea el QR o escribe:</p>
+              <div className="mt-4 font-mono text-[clamp(2.5rem,8vw,4.5rem)] leading-none tracking-[0.25em] text-accent" data-testid="receiver-code">{c.code ?? '------'}</div>
               <p className="mt-4 text-sm text-text-2" role="status" data-testid="receiver-status">{c.error ?? status}</p>
               <p className="mt-1 text-sm text-text-3">Pulsa OK para ocultar o mostrar este código.</p>
-              <p className="mt-4 font-mono text-xs text-text-3" data-testid="graphics">{graphicsInfo()}</p>
+              <p className="mx-auto mt-4 max-w-xs font-mono text-xs text-text-3" data-testid="graphics">{graphicsInfo()}</p>
             </div>
-            {qr && <div className="size-48 rounded-card bg-text-1 p-2" role="img" aria-label="Código QR de emparejamiento" dangerouslySetInnerHTML={{ __html: qr }} />}
+            {qr && <div className="size-48 shrink-0 rounded-card bg-text-1 p-2" role="img" aria-label="Código QR de emparejamiento" dangerouslySetInnerHTML={{ __html: qr }} />}
           </div>
         </div>
       )}

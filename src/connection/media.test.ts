@@ -4,6 +4,7 @@ import { deleteMedia, getMedia, saveMedia } from '@/profiles/repository'
 import { useStore } from '@/store'
 import { MediaReceiver, MediaSender, type Channel } from './media'
 import { CHUNK_BYTES, type Message } from './protocol'
+import { useConnection } from './store'
 
 const bytes = (n: number) => Uint8Array.from({ length: n }, (_, i) => i % 251)
 const file = (id: string, size: number) => saveMedia({ id, name: `${id}.png`, type: 'image', mime: 'image/png', size, blob: new Blob([bytes(size)]), createdAt: 1 })
@@ -29,6 +30,7 @@ describe('envío de archivos al proyector', () => {
     await deleteMedia('foto') // ambos lados comparten la base en esta prueba
     await receiver.offered(offer)
     expect(wall.sent).toEqual([{ t: 'media-want', id: 'foto' }])
+    expect(useConnection.getState().filesPending).toEqual(['foto'])
     await file('foto', size)
     await sender.wanted('foto')
     await deleteMedia('foto')
@@ -36,6 +38,24 @@ describe('envío de archivos al proyector', () => {
     const got = await getMedia('foto')
     expect(new Uint8Array(await got!.blob.arrayBuffer())).toEqual(bytes(size))
     expect(useStore.getState().media.map((m) => m.id)).toEqual(['foto'])
+    expect(wall.sent.at(-1)).toEqual({ t: 'media-have', id: 'foto' })
+    sender.held('foto')
+    expect(useConnection.getState().filesPending).toEqual([])
+  })
+
+  it('el proyector contesta que ya tiene un archivo', async () => {
+    await file('vieja', 10)
+    const phone = fakeChannel(), wall = fakeChannel()
+    await new MediaSender(phone.channel).offer(['vieja'])
+    const offer = phone.sent[0]!
+    if (offer.t !== 'media-offer') throw new Error('sin oferta')
+    await new MediaReceiver(wall.channel).offered(offer)
+    expect(wall.sent).toEqual([{ t: 'media-have', id: 'vieja' }])
+  })
+
+  it('un archivo cuenta como pendiente desde el toque, antes de ofrecerlo', () => {
+    void new MediaSender(fakeChannel().channel).offer(['recien'])
+    expect(useConnection.getState().filesPending).toEqual(['recien'])
   })
 
   it('envía de a un archivo y espera cuando el canal está lleno', async () => {
@@ -70,6 +90,7 @@ describe('envío de archivos al proyector', () => {
     await new MediaSender(channel).offer(['peli'])
     await new MediaSender(channel).offer(['peli'])
     expect(toast).toHaveBeenCalledTimes(1)
+    expect(useConnection.getState()).toMatchObject({ filesPending: [], filesRefused: ['peli'] })
     expect(sent).toEqual([])
   })
 })

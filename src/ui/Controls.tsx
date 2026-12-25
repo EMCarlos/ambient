@@ -46,9 +46,9 @@ export function Toggle({ label, hint, checked, onChange }: { label: string; hint
         aria-checked={checked}
         aria-label={label}
         onClick={() => onChange(!checked)}
-        className={`press relative h-8 w-14 shrink-0 rounded-full ${checked ? 'bg-amber' : 'bg-surface-3'}`}
+        className={`press relative h-8 w-14 shrink-0 rounded-full ${checked ? 'bg-accent' : 'bg-surface-3'}`}
       >
-        <span className={`absolute top-1 size-6 rounded-full transition-transform duration-[90ms] ${checked ? 'translate-x-7 bg-amber-ink' : 'translate-x-1 bg-text-2'}`} />
+        <span className={`absolute top-1 size-6 rounded-full transition-transform duration-[90ms] motion-reduce:transition-none ${checked ? 'translate-x-7 bg-accent-ink' : 'translate-x-1 bg-text-2'}`} />
       </button>
     </div>
   )
@@ -69,7 +69,7 @@ export function Segmented<T extends string | number>({ label, value, options, on
           role="radio"
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`press min-h-11 flex-1 rounded-[11px] border px-2 text-sm ${o.value === value ? 'border-amber bg-amber-tint font-semibold text-amber-soft' : 'border-transparent text-text-2'}`}
+          className={`press min-h-11 flex-1 rounded-[11px] border px-2 text-sm ${o.value === value ? 'border-accent bg-accent-tint font-semibold text-accent-soft' : 'border-transparent text-text-2'}`}
         >
           {o.label}
         </button>

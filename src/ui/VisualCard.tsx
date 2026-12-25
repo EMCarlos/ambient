@@ -1,7 +1,8 @@
 import { Heart } from 'lucide-react'
-import { useEffect, useRef, type CSSProperties } from 'react'
-import { gelNumber, gelTint, VISUAL_BY_ID } from '@/engine/visuals/meta'
+import { useEffect, useRef } from 'react'
+import { gelNumber, VISUAL_BY_ID } from '@/engine/visuals/meta'
 import { previewHub } from '@/engine/renderer/preview'
+import { gelStyle } from './gelStyle'
 
 /** Library gel: catalog number, live shader preview through the tinted film, and a favourite toggle. */
 export function VisualCard({ id, selected, favorite, onSelect, onFavorite }: {
@@ -16,7 +17,7 @@ export function VisualCard({ id, selected, favorite, onSelect, onFavorite }: {
   useEffect(() => (ref.current ? previewHub.register(ref.current, id) : undefined), [id])
   if (!meta) return null
   return (
-    <div className="gel" data-on={selected} style={{ '--gel': gelTint(id) } as CSSProperties} data-testid={`visual-${id}`}>
+    <div className="gel" data-on={selected} style={gelStyle(id)} data-testid={`visual-${id}`}>
       <button type="button" onClick={onSelect} aria-pressed={selected} aria-label={`Usar ${meta.name}`} className="press block w-full p-2 pt-6 text-left">
         <span className="font-display block px-1 text-[26px] leading-none tabular">{gelNumber(id)}</span>
         <span className="mt-2 block aspect-[4/3] overflow-hidden rounded-[6px] bg-bg">
@@ -48,15 +49,15 @@ export function GelStrip({ id, name, active, offset, favorite, onSelect }: {
 }) {
   const tilt = Math.max(-3, Math.min(3, offset)) * 4
   return (
-    <div data-testid={`visual-${id}`} className="shrink-0 snap-center">
+    <div data-testid={`visual-${id}`} className="gel-hanger shrink-0 snap-center">
       <button
         type="button"
         onClick={onSelect}
         aria-pressed={active}
         aria-label={`Usar ${name}`}
         data-on={active}
-        className="gel press flex h-[172px] w-[88px] flex-col justify-between px-2.5 pt-7 pb-3 text-left"
-        style={{ '--gel': gelTint(id), transform: `rotate(${tilt}deg) translateY(${active ? -8 : Math.abs(tilt) * 0.7}px)` } as CSSProperties}
+        className="gel flex h-[172px] w-[88px] flex-col justify-between px-2.5 pt-7 pb-3 text-left"
+        style={{ ...gelStyle(id), transform: `rotate(${tilt}deg) translateY(${active ? -8 : Math.abs(tilt) * 0.7}px)` }}
       >
         <span className="font-display text-[26px] leading-none tabular">{gelNumber(id)}</span>
         <span className="text-[13px] leading-tight font-semibold">

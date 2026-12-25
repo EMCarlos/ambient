@@ -30,11 +30,16 @@ src/
 
 ## Robustez
 
-- Detección de WebGL 2 y mensaje claro si no existe.
+- Funciona con WebGL 2 o, en proyectores que no lo tienen, con WebGL 1. Mensaje claro si no hay ninguno.
 - Manejo de `webglcontextlost` y `webglcontextrestored`.
 - `Governor` de calidad adaptativa: mide el intervalo entre cuadros, así detecta también una GPU saturada. Baja la resolución interna si llegan tarde y la recupera con cautela: cada recaída duplica la espera, hasta 5 minutos.
 - Los previews usan un segundo contexto pequeño y solo animan tarjetas visibles (`IntersectionObserver`).
 - Un shader que falla al compilar se marca como fallido y se sustituye por uno de respaldo.
+
+## Color y movimiento de la interfaz
+
+- `ui/accent.ts` convierte el tono del visual activo en cuatro colores que cumplen AA, y `useAccent` los escribe en `--color-accent*`. Están registrados con `@property` para que el cambio sea gradual.
+- `lib/shownScreen.ts` cambia de pantalla cuando llega su código y dice de qué lado entra. No usa View Transitions: en WebKit las capturas con nombre salían vacías y la escena se apagaba durante el cambio.
 
 ## Persistencia
 
@@ -60,7 +65,8 @@ El iPhone no escribe el show: pide cambios con `show-set` y adopta lo que el pro
 - Señalización por el servidor público de PeerJS. Los mensajes viajan por un `DataChannel` WebRTC (STUN de Google) y se validan con zod.
 - `hello` abre la conexión. El del proyector incluye el tamaño de su pantalla y su show. Si las versiones no coinciden, ambos lados lo avisan.
 - Cada `show-set` lleva un `seq`, y cada `show` devuelve en `ack` el último recibido en esa conexión. Los tiempos van como duraciones, así los relojes no tienen que coincidir.
-- `ping`/`pong` cada 2 s miden la latencia. Tras 6 s sin mensajes la conexión se da por perdida.
+- `ping`/`pong` cada 2 s miden la latencia y las imágenes por segundo de la pared, que son 0 si el proyector dejó de dibujar.
+- `connection/wall.ts` decide qué dice Inicio. «Ya puedes bloquear el iPhone» exige enlace vivo, imágenes en la pared, todos los archivos de la escena en el proyector (`media-have`) y el último toque confirmado. Tras 6 s sin mensajes la conexión se da por perdida.
 
 ### Reconexión (`connection/link.ts`)
 

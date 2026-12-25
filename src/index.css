@@ -23,10 +23,11 @@
   --color-text-3: #8a7d70;
   --color-text-4: #5e544b;
 
-  --color-amber: #ffb000;
-  --color-amber-soft: #ffc94a;
-  --color-amber-ink: #1f1400;
-  --color-amber-tint: #3a2800;
+  /* The gel on the wall sets these four (src/ui/accent.ts). Amber is the lamp with no gel yet. */
+  --color-accent: #ffb000;
+  --color-accent-soft: #ffc94a;
+  --color-accent-ink: #1f1400;
+  --color-accent-tint: #3a2800;
   --color-cyan: #2bd4c4;
   --color-cyan-tint: #0f2e2a;
   --color-magenta: #ff3b6b;
@@ -42,9 +43,20 @@
   --radius-control: 14px;
   --radius-card: 22px;
   --ease-step: steps(2, end);
+  --ease-glide: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-:root { color-scheme: dark; }
+/* Registered so a change of gel can fade instead of jump. */
+@property --color-accent { syntax: '<color>'; inherits: true; initial-value: #ffb000; }
+@property --color-accent-soft { syntax: '<color>'; inherits: true; initial-value: #ffc94a; }
+@property --color-accent-ink { syntax: '<color>'; inherits: true; initial-value: #1f1400; }
+@property --color-accent-tint { syntax: '<color>'; inherits: true; initial-value: #3a2800; }
+
+:root {
+  color-scheme: dark;
+  transition: 600ms var(--ease-glide);
+  transition-property: --color-accent, --color-accent-soft, --color-accent-ink, --color-accent-tint;
+}
 
 html, body {
   overflow-x: clip;
@@ -56,21 +68,30 @@ html, body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
-  caret-color: var(--color-amber);
+  caret-color: var(--color-accent);
 }
-::selection { background: var(--color-amber); color: var(--color-amber-ink); }
+::selection { background: var(--color-accent); color: var(--color-accent-ink); }
 #root { height: 100%; }
 button, [role='button'] { cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-:focus-visible { outline: 2px solid var(--color-amber); outline-offset: 2px; transition: none; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; transition: none; }
 .font-display { font-stretch: 68%; font-weight: 800; letter-spacing: -0.01em; }
 .safe-t { padding-top: max(env(safe-area-inset-top), 12px); }
 .safe-b { padding-bottom: max(env(safe-area-inset-bottom), 12px); }
-.press { transition: transform 90ms var(--ease-step), background-color 90ms var(--ease-step), color 90ms var(--ease-step), border-color 90ms var(--ease-step); }
+/* No transition on colours: each frame of an accent fade would restart it and the button would stay behind. */
+.press { transition: transform 90ms var(--ease-step); }
 .press:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .press:active { transform: none; } }
+/* Light of the active gel falling from the scene onto the booth. It ends above the body text. */
+.spill { background: radial-gradient(130% 46% at 50% 14%, color-mix(in oklab, var(--color-accent) 14%, var(--color-bg)), transparent); }
 .scroll-y { overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .scroll-y::-webkit-scrollbar { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+
+/* A screen arrives from the side of its tab. */
+.enter { animation: enter 260ms var(--ease-glide); }
+@keyframes enter { from { opacity: 0; transform: translateX(var(--from, 0)); } }
+@media (prefers-reduced-motion: no-preference) {
+  .enter[data-from='right'] { --from: 32px; }
+  .enter[data-from='left'] { --from: -32px; }
 }
 
 .gel {
@@ -93,15 +114,20 @@ button, [role='button'] { cursor: pointer; touch-action: manipulation; user-sele
 }
 .gel[data-on='true'] {
   border-color: var(--gel);
-  background: linear-gradient(180deg, color-mix(in oklab, var(--gel) 70%, transparent), color-mix(in oklab, var(--gel) 42%, transparent));
+  background: linear-gradient(180deg, color-mix(in oklab, var(--gel) var(--lit, 70%), transparent), color-mix(in oklab, var(--gel) calc(var(--lit, 70%) * 0.6), transparent));
   color: var(--color-text-1);
   box-shadow: var(--shadow-lift);
 }
 
+/* A strip hangs from its bolt: it swings with the fan's speed and lifts when it is the one on the wall. */
+.gel-hanger { transform-origin: 50% 13px; rotate: calc(var(--swing, 0) * 1deg); }
+.gel-hanger > .gel { transition: transform 320ms var(--ease-glide), border-color 90ms var(--ease-step); }
+@media (prefers-reduced-motion: reduce) { .gel-hanger > .gel { transition: none; } }
+
 input[type='range'] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; touch-action: pan-y; }
-input[type='range']::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--track, var(--color-amber)) var(--fill, 50%), var(--color-surface-3) var(--fill, 50%)); }
+input[type='range']::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--track, var(--color-accent)) var(--fill, 50%), var(--color-surface-3) var(--fill, 50%)); }
 input[type='range']::-moz-range-track { height: 4px; border-radius: 4px; background: var(--color-surface-3); }
-input[type='range']::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--track, var(--color-amber)); }
+input[type='range']::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--track, var(--color-accent)); }
 input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 999px; background: var(--color-text-1); border: 0; box-shadow: 0 0 0 4px var(--color-thumb-halo); }
 input[type='range']::-moz-range-thumb { width: 24px; height: 24px; border-radius: 999px; background: var(--color-text-1); border: 0; }
 input::placeholder { color: var(--color-text-2); }

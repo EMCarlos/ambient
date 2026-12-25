@@ -46,6 +46,7 @@ export const messageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('media-chunk'), id: z.string(), index: z.number().int().min(0), total: z.number().int().min(1), data: z.instanceof(ArrayBuffer).or(z.instanceof(Uint8Array)) }),
   z.object({ t: z.literal('media-reject'), id: z.string(), reason: z.string() }),
   z.object({ t: z.literal('media-want'), id: z.string() }),
+  z.object({ t: z.literal('media-have'), id: z.string() }),
 ])
 
 export type Message = z.infer<typeof messageSchema>
@@ -63,6 +64,9 @@ export function normalizeCode(input: string): string | null {
   const c = input.toUpperCase().replace(/[^A-Z0-9]/g, '')
   return c.length === CODE_LENGTH && [...c].every((ch) => CODE_ALPHABET.includes(ch)) ? c : null
 }
+
+/** Code inside the address of the projector's QR, or a bare code. */
+export const pairCodeFrom = (text: string) => normalizeCode(text.match(/[?&]connect=([^&#]+)/)?.[1] ?? text)
 
 export const isScene = (raw: unknown) => typeof raw === 'object' && raw !== null && 't' in raw && raw.t === 'scene'
 
